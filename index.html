@@ -19,7 +19,6 @@
   <div class="top"><img src="https://i.postimg.cc/y6j4d51f/file-000000007ed4821186d3eaed590fa14c.png" class="logo"><h1 class="title">WIGRANTE</h1></div>
   <div class="bottom">
     <button class="wish-btn" onclick="navigator.vibrate&&navigator.vibrate(50);go(2)">MAKE A WISH</button>
-    <div onclick="go(10)" style="color:#0000a0;font-size:.85rem;font-weight:600;letter-spacing:.5px;cursor:pointer;text-decoration:underline">ALREADY HAVE AN ACCOUNT? LOG IN</div>
   </div>
 </div>
 
@@ -61,7 +60,7 @@ If you help me get there, you will have changed my whole life.</div>
 <div class="s" id="s4"><div class="card">
   <div class="top-bar"><span class="back" onclick="back4()">←</span><h2 id="h4">CREATE A WISHING ACCOUNT FIRST</h2></div>
   
-  <div class="form-group" id="g-em"><label>EMAIL</label><input type="email" id="acc-email" placeholder="to get back in later"></div>
+  
   <div class="form-group"><label>NAME</label><input type="text" id="acc-name"></div>
   <div class="form-group"><label>COUNTRY</label><input type="text" id="acc-country"></div>
   <div class="form-group"><label>AGE</label><input type="number" id="acc-age"></div>
@@ -114,7 +113,6 @@ If you help me get there, you will have changed my whole life.</div>
   <div class="se-list" id="se-list"></div>
 </div>
 
-<div class="s" id="s10" style="min-height:100vh;min-height:100dvh;justify-content:center;align-items:center;padding:20px"><div style="border:2px solid #0000a0;width:100%;max-width:380px;padding:30px 25px;display:flex;flex-direction:column;border-radius:12px;background:#fff"><div class="top-bar"><span class="back" onclick="go(1)">←</span><h2 style="flex:1;text-align:center;color:#0000a0;font-size:1rem;text-transform:uppercase;padding-right:25px">LOG IN WITH YOUR EMAIL</h2></div><div class="form-group"><label>EMAIL</label><input type="email" id="li-em"></div><button class="btn-submit" onclick="doLogin()">SEND CODE</button></div></div>
 <div class="s" id="s11" style="min-height:100vh;min-height:100dvh;justify-content:flex-start;align-items:center;padding:20px;overflow-y:auto"><div class="card" style="position:relative;border:2px solid #0000a0;width:100%;max-width:380px;padding:30px 25px;display:flex;flex-direction:column;border-radius:12px;background:#fff;margin:auto"><div class="top-bar"><span class="back" onclick="gBack()">←</span><h2 id="g-h" style="flex:1;text-align:center;color:#0000a0;font-size:1rem;text-transform:uppercase;padding-right:25px">CREATE A GRANTER ACCOUNT FIRST</h2></div><div class="form-group"><label>NAME</label><input type="text" id="g-name"></div><div class="form-group"><label>COUNTRY</label><input type="text" id="g-country"></div><div class="form-group"><label>AGE</label><input type="number" id="g-age"></div><div class="form-group"><label>GENDER</label><select id="g-gender"><option value=""></option><option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option></select></div><div class="form-group"><label>BUSINESS</label><input type="text" id="g-business" placeholder="What's your business?"></div><div class="pic-group"><label>PROFILE PIC</label><div class="pic-circle" onclick="$('file-gpic').click()"><img id="g-pic" style="display:none"></div></div><button class="btn-submit" onclick="saveGranter()">SUBMIT</button><button class="btn-del" id="g-del" onclick="delG()">DELETE ACCOUNT</button></div><input type="file" id="file-gpic" accept="image/*"></div>
 <div class="s" id="s12" style="min-height:100vh;min-height:100dvh;flex-direction:column;justify-content:center;align-items:center;padding:20px"><div style="border:2px solid #0000a0;width:100%;max-width:380px;padding:25px 30px 35px;display:flex;flex-direction:column;align-items:center;text-align:center;border-radius:12px;background:#fff"><span class="back" style="align-self:flex-start" onclick="go(6)">←</span><div style="font-size:1.1rem;font-weight:700;color:#0000a0;text-transform:uppercase;line-height:1.4;margin:20px 0 30px">PAY 2$ LOCK THIS WISH . BE THE ONLY ONE WHO CAN GRANT IT. CHAT FOREVER .</div><button id="pay-btn" class="btn" style="margin-top:0;font-size:2rem;padding:12px 50px" onclick="payLock()">2$</button><div style="font-size:.7rem;color:#555;margin-top:14px">Charged as KES 260 through Paystack</div></div></div>
 <div class="mo" id="gb"><div class="mbx"><p style="text-align:center">Would you like to edit your granter account?</p><div class="mbs"><button onclick="gbYes()">Yes</button><button onclick="gbNo()" style="background:#b00020;color:#fff;border-color:#b00020">No</button></div></div></div>
