@@ -9,13 +9,15 @@ const PAYSTACK_PUBLIC_KEY = "pk_live_65fc19152884ec5c6306fdd96ade3f9f3f0faa9e";
 
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const ok = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
+sb.auth.onAuthStateChange(ev => { if (ev === "PASSWORD_RECOVERY") setTimeout(async () => { const p = prompt("Type your NEW password (at least 6 characters)"); if (p && p.length >= 6) { try { ok(await sb.auth.updateUser({ password: p })); alert("Password changed."); location.href = location.pathname; } catch (e) { alert(e.message); } } }, 400); });
 
 const W = {
   sb, PAYSTACK_PUBLIC_KEY,
 
   /* ---------- LOGIN ---------- */
   async user() { const { data } = await sb.auth.getSession(); return data.session ? data.session.user : null; },
-  async signUp(email, password) { const d = ok(await sb.auth.signUp({ email, password })); return d.user; },
+  async signUp(email, password) { const r = await sb.auth.signUp({ email, password }); if (r.error) throw new Error(/regist|exist/i.test(r.error.message) ? "This email already has an account. Go back and tap LOG IN (use Forgot password if needed)." : r.error.message); return r.data.user; },
+  async resetPassword(email) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); },
   async signIn(email, password) { return ok(await sb.auth.signInWithPassword({ email, password })).user; },
   async signOut() { await sb.auth.signOut(); },
 
@@ -468,6 +470,7 @@ async function hydrate(list){let ids=list.map(w=>w.id);if(!ids.length)return;let
 async function loadMine(){ws=(await W.myWishes()).map(adapt);try{await hydrate(ws)}catch(e){}draw();paintBadges()}
 async function loadSaves(){let r=await W.mySaves();sv().ids=r.map(x=>x.wish_id);r.forEach(x=>x.wish&&adapt(x.wish))}
 async function boot(){loadPins();try{let u=await W.user();if(u){let p=await W.myProfile();if(p){acc=ap(p);render();await loadMine();try{await loadSaves()}catch(e){}try{W.sb.channel("nt").on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"user_id=eq."+acc.uid},()=>{$("s5").classList.contains("on")?checkNotifs():toast("You have a new notification")}).subscribe()}catch(e){}try{(await W.ownedBgs()).forEach(b=>{let i=b==='blue'?'bg-blue':b;if(!bt().ids.includes(i))bt().ids.push(i)})}catch(e){}drawSv();await openFeed();return}}}catch(e){console.error(e);go(1);toast('Could not open your account: '+(e.message||e));return}go(1)}
+async function forgotPw(){let em=$('li-em').value.trim();if(!em)return alert('Type your email in the box above first.');try{await W.resetPassword(em);alert('If this email has an account, a reset link is on its way. Check your inbox and spam folder.')}catch(e){alert(e.message)}}
 async function doLogin(){try{await W.signIn($('li-em').value.trim(),$('li-pw').value);await boot()}catch(e){alert(e.message)}}
 /* === CHAT (wisher + granter) === */
 let curChat=null,chSending=0,lastT=0,typT,chPoll=0;
