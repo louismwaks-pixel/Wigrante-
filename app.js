@@ -151,7 +151,7 @@ const draw=()=>{
     r.innerHTML=`<div class="w-badge">0 message</div><span class="wt"><span class="wt-cb${w.done?' on':''}" onclick="event.stopPropagation();tickWish('${w.id}')">${w.done?'✓':''}</span><span class="wt-t"></span></span><span class="wb"><b onclick="ewish('${w.id}')">edit</b><b class="d" onclick="dwish('${w.id}')">del</b></span>`;
     r.querySelector('.wt-t').textContent=w.title;f.append(r)
   });
-  $('wl').replaceChildren(f);drawSv()
+  $('wl').replaceChildren(f);if(!ws.length)$('wl').innerHTML='<div class="em" style="height:auto;padding:30px 0">No wishes yet. Tap the logo above to make your first wish.</div>';drawSv()
 };
 $('wl').onclick=e=>{let r=e.target.closest('.wr');if(r&&!e.target.closest('.wb')&&!e.target.closest('.wt-cb'))openWish(r.dataset.id)};
 const ewish=id=>{let w=ws.find(x=>x.id==id);if(!w)return;ew=id;$('txt').value=w.text;t.value=w.title;$('main-pv').innerHTML='';(w.files||[]).forEach(addPv);go(2)};
@@ -467,7 +467,8 @@ const adaptC=c=>({id:c.id,u:c.user_id,n:c.author&&c.author.name,p:c.author&&c.au
 async function hydrate(list){let ids=list.map(w=>w.id);if(!ids.length)return;let [L,C]=await Promise.all([W.likesFor(ids),W.commentsFor(ids)]);ids.forEach(id=>{let r=rx[id];r.lk=L.filter(l=>l.wish_id==id).map(l=>l.user_id);r.cm=C.filter(c=>c.wish_id==id).map(adaptC)})}
 async function loadMine(){ws=(await W.myWishes()).map(adapt);try{await hydrate(ws)}catch(e){}draw();paintBadges()}
 async function loadSaves(){let r=await W.mySaves();sv().ids=r.map(x=>x.wish_id);r.forEach(x=>x.wish&&adapt(x.wish))}
-async function boot(){loadPins();try{let u=await W.user();if(u){let p=await W.myProfile();if(p){acc=ap(p);render();await loadMine();try{await loadSaves()}catch(e){}try{W.sb.channel("nt").on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"user_id=eq."+acc.uid},()=>{$("s5").classList.contains("on")?checkNotifs():toast("You have a new notification")}).subscribe()}catch(e){}try{(await W.ownedBgs()).forEach(b=>{let i=b==='blue'?'bg-blue':b;if(!bt().ids.includes(i))bt().ids.push(i)})}catch(e){}drawSv();await openFeed();return}}}catch(e){console.error(e);go(1);toast('Could not open your account: '+(e.message||e));return}go(1)}
+async function boot(){loading(1,'Opening Wigrante...');try{await boot0()}finally{loading(-1,'x')}}
+async function boot0(){loadPins();try{let u=await W.user();if(u){let p=await W.myProfile();if(p){acc=ap(p);render();await loadMine();try{await loadSaves()}catch(e){}try{W.sb.channel("nt").on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"user_id=eq."+acc.uid},()=>{$("s5").classList.contains("on")?checkNotifs():toast("You have a new notification")}).subscribe()}catch(e){}try{(await W.ownedBgs()).forEach(b=>{let i=b==='blue'?'bg-blue':b;if(!bt().ids.includes(i))bt().ids.push(i)})}catch(e){}drawSv();await openFeed();return}}}catch(e){console.error(e);go(1);toast('Could not open your account: '+(e.message||e));return}go(1)}
 /* === CHAT (wisher + granter) === */
 let curChat=null,chSending=0,lastT=0,typT,chPoll=0;
 function esc(x){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -521,7 +522,7 @@ async function saveGranter(){let v=k=>$(k).value.trim(),a={name:v('g-name'),coun
 const delG=()=>ask('This permanently deletes your granter account. Type DELETE to confirm.',1,async()=>{try{await W.deleteGranter()}catch(e){return alert(e.message)}gAcc=null;gEdit=0;leaveChat();toast('Granter account deleted')},'Delete');
 function payBusy(x){let b=$('pay-btn');b.style.opacity=x?.6:1;b.style.pointerEvents=x?'none':'';b.textContent=x?'Processing...':'2$'}
 async function payFor(kind,extra,done){try{let u=await W.user();if(!window.PaystackPop)return alert('Payment could not load. Check your internet and try again.');let ref='wg-'+kind+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);payBusy(1);PaystackPop.setup({key:W.PAYSTACK_PUBLIC_KEY,email:u.email||('wg-'+u.id.slice(0,8)+'@wigrante.app'),amount:PRICE_KES*100,currency:'KES',ref,metadata:{uid:u.id,kind,...extra},callback:function(r){confirmPay(r.reference,done)},onClose:function(){payBusy(0)}}).openIframe()}catch(e){payBusy(0);alert(e.message)}}
-async function confirmPay(ref,done){try{let r=await W.sb.functions.invoke('paystack',{body:{reference:ref}});if(r.error)throw r.error;let d=r.data;if(!d||!d.ok)throw new Error((d&&d.error)||'not confirmed');if(done)await done(d)}catch(e){alert('We could not confirm your payment yet. If money left your account it will be applied or refunded automatically. '+(e.message||''))}payBusy(0)}
+async function confirmPay(ref,done){loading(1,'Confirming your payment...');try{let r=await W.sb.functions.invoke('paystack',{body:{reference:ref}});if(r.error)throw r.error;let d=r.data;if(!d||!d.ok)throw new Error((d&&d.error)||'not confirmed');if(done)await done(d)}catch(e){alert('We could not confirm your payment yet. If money left your account it will be applied or refunded automatically. '+(e.message||''))}loading(-1,'x');payBusy(0)}
 function payLock(){if(!pendingW)return;let w=pendingW;payFor('lock',{wish_id:w.id},async d=>{if(!d.locked){alert('Sorry, another granter locked this wish first. Your payment is being refunded.');return go(6)}w.granter_id=acc.uid;await openChat(w,'granter')})}
 /* === WISH DONE TICK + NOTIFICATIONS === */
 function tickWish(id){let w=wc[id];if(!w)return;if(!w.granter_id)return toast('A granter must lock your wish first');
@@ -544,4 +545,10 @@ async function checkNotifs(){if(nSkip){nSkip=0;return}try{
   $('nt-grid').innerHTML=h;go(13)}catch(e){console.error(e)}}
 function askCode(em){return new Promise(res=>{$('nq').textContent='Enter the code we sent to '+em;$('ni').value='';$('ni').setAttribute('inputmode','numeric');$('nb').classList.add('sh');$('ni').focus();const close=v=>{$('nb').classList.remove('sh');res(v)};$('nk').onclick=()=>{let v=$('ni').value.trim();if(v.length>=4)close(v)};$('nb').onclick=e=>{if(e.target===$('nb'))close(null)}})}
 async function doLogin(){try{let em=$('li-em').value.trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(em))return alert('Please enter your email.');await W.sendCode(em);let c=await askCode(em);if(!c)return;await W.verifyCode(em,c);if(!(await W.myProfile())){toast('No account with this email yet. Tap Make a wish to create one.');return go(1)}await boot()}catch(e){alert(e.message)}}
+/* === LOADING INDICATORS === */
+let ldN=0,bzN=0;
+function loading(d,msg){ldN+=d;$('ld').classList.toggle('on',ldN>0);if(msg){bzN+=d;$('bz').classList.toggle('sh',bzN>0);if(d>0)$('bz-t').textContent=msg}}
+(()=>{const M={createWish:'Posting your wish...',editWish:'Saving your wish...',saveProfile:'Saving your account...',saveGranter:'Saving...',sendCode:'Sending your code...',verifyCode:'Checking your code...',deleteAccount:'Deleting your account...',addComment:'Posting your comment...',editComment:'Saving...',deleteComment:'Deleting...',upload:'Uploading...',releaseLock:'Unlocking your wish...',setDone:'Saving...',deleteWish:'Deleting your wish...'},skip=['ping','isOnline','subscribe','typing','unsub','user','markRead','unread'];
+Object.keys(W).forEach(k=>{let f=W[k];if(typeof f!=='function'||skip.includes(k))return;W[k]=async(...a)=>{loading(1,M[k]);try{return await f.apply(W,a)}finally{loading(-1,M[k])}}})})();
+addEventListener('offline',()=>toast('You are offline. Check your internet.'));
 boot();
