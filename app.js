@@ -204,7 +204,7 @@ const rv=u=>typeof u==="string"&&u.startsWith('blob:')&&URL.revokeObjectURL(u),i
 const rmBg=e=>{if(!e)return;let o=e.querySelector('.bgl');if(o){o.querySelectorAll('[data-u]').forEach(m=>rv(m.dataset.u));o.remove()}e.classList.remove('hb')};
 const setBg=e=>{rmBg(e);if(!e||!e.w)return;let rec=rx[e.w.id];if(!rec)return;let b=bgs.find(x=>x.id==rec.bg);if(!b||!e.m)return;let d=document.createElement('div');d.className='bgl';if(b.css){d.style.background=b.css}else{let u=bu2(b),v=isV(b),m=document.createElement(v?'video':'img');m.dataset.u=u;if(v){m.muted=m.playsInline=true;m.controls=false;m.disablePictureInPicture=true;m.preload='metadata'}m.src=u;d.append(m)}e.prepend(d);e.classList.add('hb');play(e)};
 
-function card(w){let o=w.owner||acc,e=document.createElement('section');e.className='wi';e.w=w;e.sound=true;rx[w.id]=rx[w.id]||{id:w.id,lk:[],cm:[]};e.innerHTML=`<div class="lc"><button class="ic" data-a="lk">${HI}<i></i></button><button class="ic" data-a="cm">${CI}<i></i></button><button class="ic" data-a="sv">${BI}<i></i></button><button class="ic" data-a="call">${CA}<i></i></button><div class="tx" data-a="tx"><h4></h4><p></p><span class="rd"></span></div></div><div class="rc"><div class="pf"><div class="rw"><div class="rg"></div><i class="od"></i></div><button class="mre" data-a="mr">More</button></div><div class="bx pb"><div class="mc"></div><em class="ct"></em></div><div class="bx vb"><div class="mc"></div><em class="ct"></em></div></div>`;e.querySelector('h4').textContent=w.title;e.querySelector('p').textContent=w.text;av(e.querySelector('.rg'),o);e.querySelector('.od').hidden=!!(w.owner&&!w.owner.online);e.querySelector('.pb').hidden=!(w.files||[]).some(f=>f.type.startsWith('image'));e.querySelector('.vb').hidden=!(w.files||[]).some(f=>f.type.startsWith('video'));if(!(w.files||[]).length){e.classList.add('nm');e.querySelector('.rc').append(e.querySelector('.tx'))}e.querySelectorAll('.mc').forEach(m=>{m.onscroll=()=>{ct(e);clearTimeout(m.t);m.t=setTimeout(()=>play(e),100);[...m.children].forEach((c,j)=>{let v=c.firstChild;if(v&&v.pause&&j!==Math.round(m.scrollLeft/(m.clientWidth||1))){try{v.pause()}catch{};try{v.currentTime=0}catch{}}})}});upd(e);return e}
+function card(w){let o=w.owner||acc,e=document.createElement('section');e.className='wi';e.w=w;e.sound=true;rx[w.id]=rx[w.id]||{id:w.id,lk:[],cm:[]};e.innerHTML=`<div class="lc"><button class="ic" data-a="lk">${HI}<i></i></button><button class="ic" data-a="cm">${CI}<i></i></button><button class="ic" data-a="sv">${BI}<i></i></button><button class="ic" data-a="call">${CA}<i></i></button><div class="tx" data-a="tx"><h4></h4><p></p><span class="rd"></span></div></div><div class="rc"><div class="pf"><div class="rw"><div class="rg"></div><i class="od"></i></div><button class="mre" data-a="mr">More</button></div><div class="bx pb"><div class="mc"></div><em class="ct"></em></div><div class="bx vb"><div class="mc"></div><em class="ct"></em></div></div>`;e.querySelector('h4').textContent=w.title;e.querySelector('p').textContent=w.text;av(e.querySelector('.rg'),o);if(w.done)e.querySelector('[data-a="call"]').style.display='none';e.querySelector('.od').hidden=!!(w.owner&&!w.owner.online);e.querySelector('.pb').hidden=!(w.files||[]).some(f=>f.type.startsWith('image'));e.querySelector('.vb').hidden=!(w.files||[]).some(f=>f.type.startsWith('video'));if(!(w.files||[]).length){e.classList.add('nm');e.querySelector('.rc').append(e.querySelector('.tx'))}e.querySelectorAll('.mc').forEach(m=>{m.onscroll=()=>{ct(e);clearTimeout(m.t);m.t=setTimeout(()=>play(e),100);[...m.children].forEach((c,j)=>{let v=c.firstChild;if(v&&v.pause&&j!==Math.round(m.scrollLeft/(m.clientWidth||1))){try{v.pause()}catch{};try{v.currentTime=0}catch{}}})}});upd(e);return e}
 function mount(e){
   if(e.m) return;
   if(e.querySelector('.mi')) { e.m=1; return; }
@@ -478,20 +478,20 @@ async function callWish(w){try{
   if(w.owner&&w.owner.uid===acc.uid)return openChat(w,'wisher');
   w.granter_id=await W.wishGranter(w.id);let g=await W.myGranter();gAcc=g;
   if(w.granter_id===acc.uid)return openChat(w,'granter');
-  if(g&&g.frozen)return toast('Your account has been frozen due to frequent reports of scam and fraud. ⚠️');
+  if(g&&g.frozen_until&&new Date(g.frozen_until)>new Date())return toast('Your account has been frozen due to frequent reports of scam and fraud. ⚠️');
   if(w.granter_id)return toast('Sorry, this wish has a Granter. Please check another wish.');
   pendingW=w;if(!g){resetG();go(11)}else go(12)
 }catch(e){alert(e.message)}}
 async function openChat(w,role){try{
-  if(chPoll){clearInterval(chPoll);chPoll=0}
+  if(chPoll){clearInterval(chPoll);chPoll=0}if(curChat&&curChat.ch)W.unsub(curChat.ch);
   let search=role==='wisher'&&!w.granter_id,oid=role==='wisher'?w.granter_id:w.owner.uid,o=search?{}:((role==='wisher'?await W.granterInfo(oid):await W.profileInfo(oid))||{});
-  curChat={w,role,other:o,msgs:search?[]:await W.messages(w.id),edit:-1};
+  curChat={w,role,other:o,msgs:await W.messages(w.id),edit:-1};
   $('ch-flag').style.visibility=role==='wisher'&&!search?'visible':'hidden';$('ch-flag').setAttribute('aria-pressed','false');$('ch-typing').textContent='';
   document.querySelector('.ch-more').innerHTML=(search?'<div class="shimmer"></div>':'')+'MORE';
   if(search)$('ch-av').innerHTML='<div class="shimmer"></div>';else{av($('ch-av'),{pic:o.pic_url,name:o.name});let im=$('ch-av').querySelector('img');if(im)im.style.cssText='width:100%;height:100%;object-fit:cover'}
-  $('ch-txt').disabled=search;$('ch-txt').placeholder=search?'Searching for a granter . . .':role==='wisher'?'Chat with granter . . .':'Chat with wisher . . .';chMediaList=[];pvChat();
+  $('ch-txt').disabled=false;$('ch-txt').placeholder=search?'Write while you wait . . .':role==='wisher'?'Chat with granter . . .':'Chat with wisher . . .';chMediaList=[];pvChat();
   go(8);drawChat();
-  if(search){$('ch-list').innerHTML='<div class="em">Searching for a granter . . .</div>';chPoll=setInterval(async()=>{try{let g=await W.wishGranter(w.id);if(g){clearInterval(chPoll);chPoll=0;w.granter_id=g;openChat(w,'wisher')}}catch(e){}},8000);return}
+  if(search){if(!curChat.msgs.length)$('ch-list').innerHTML='<div class="em">Searching for a granter . . .</div>';chPoll=setInterval(async()=>{try{let g=await W.wishGranter(w.id);if(g){clearInterval(chPoll);chPoll=0;w.granter_id=g;openChat(w,'wisher')}}catch(e){}},8000)}
   W.markRead(w.id);
   curChat.ch=W.subscribe(w.id,async()=>{if(!curChat)return;curChat.msgs=await W.messages(w.id);drawChat();W.markRead(w.id)},uid=>{if(uid===acc.uid)return;$('ch-typing').textContent='Typing . . .';clearTimeout(typT);typT=setTimeout(()=>$('ch-typing').textContent='',3000)})
 }catch(e){alert(e.message)}}
@@ -526,10 +526,10 @@ async function confirmPay(ref,done){try{let r=await W.sb.functions.invoke('payst
 function payLock(){if(!pendingW)return;let w=pendingW;payFor('lock',{wish_id:w.id},async d=>{if(!d.locked){alert('Sorry, another granter locked this wish first. Your payment is being refunded.');return go(6)}w.granter_id=acc.uid;await openChat(w,'granter')})}
 /* === WISH DONE TICK + NOTIFICATIONS === */
 function tickWish(id){let w=wc[id];if(!w)return;if(!w.granter_id)return toast('A granter must lock your wish first');
-  if(!w.done)return ask("By doing this you will confirm that your wish has been done. This decision can't be changed until one month ends.",0,()=>doDone(id,true),'Confirm');
-  if(Date.now()-w.doneAt<2592000000)return toast('You can change this after one month');
+  if(!w.done)return ask("By doing this you confirm that your wish has been granted. The call button will disappear, and this decision can't be changed until 10 days have passed.",0,()=>doDone(id,true),'Confirm');
+  if(Date.now()-w.doneAt<864000000)return toast('You can change this after 10 days');
   ask('Remove the tick from this wish?',0,()=>doDone(id,false),'Confirm')}
-async function doDone(id,d){try{await W.setDone(id,d);await loadMine()}catch(e){toast(/WAIT/.test(e.message)?'You can change this after one month':e.message)}}
+async function doDone(id,d){try{await W.setDone(id,d);await loadMine()}catch(e){toast(/WAIT/.test(e.message)?'You can change this after 10 days':e.message)}}
 let nSkip=0,NT={},NTF=[];
 const leaveNotifs=()=>{nSkip=1;go(5)};
 const ntCol=(o,k)=>{NT[k]=o;return `<div class="col"><div class="cir">${o.pic_url?`<img src="${esc(o.pic_url)}">`:''}</div><div class="mb" onclick="ntMore('${k}')">MORE</div></div>`};
