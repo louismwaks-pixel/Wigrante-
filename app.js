@@ -16,7 +16,7 @@ const W = {
   /* ---------- LOGIN ---------- */
   async user() { const { data } = await sb.auth.getSession(); return data.session ? data.session.user : null; },
   async signUp(email, password) { const r = await sb.auth.signUp({ email, password }); if (r.error) throw new Error(/regist|exist/i.test(r.error.message) ? "This email already has an account. Go back and tap LOG IN." : r.error.message); if (!r.data.session) throw new Error("Please confirm your email first, then tap LOG IN."); return r.data.user; },
-  async signIn(email, password) { const r = await sb.auth.signInWithPassword({ email, password }); if (r.error) throw new Error("Wrong email or password."); return r.data.user; },
+  async signIn(email, password) { const r = await sb.auth.signInWithPassword({ email, password }); if (r.error) throw new Error(/invalid login/i.test(r.error.message) ? "Wrong email or password." : r.error.message); return r.data.user; },
   async signOut() { await sb.auth.signOut(); },
 
   /* ---------- FILES (photos / videos go to Storage, not the database) ---------- */
@@ -510,7 +510,8 @@ async function renderRank(){let box=$('se-default-area');try{let rows=await W.ra
 function rankMore(id){let r=RK[id];if(!r)return;$('m-name').textContent=r.name;$('m-age').textContent=r.age;$('m-gen').textContent=r.gender;$('m-cty').textContent=r.country;$('ms').classList.add('sh')}
 async function showPos(){try{let g=await W.myGranter();if(!g)return toast('Create a granter account first to see your position');let r=await W.myRank(acc.uid);$('pos-overlay').querySelector('.pos-num').textContent=r?r.position:'-';$('pos-overlay').classList.add('sh')}catch(e){}}
 /* === GRANTER ACCOUNT + PAYMENTS === */
-const PRICE_KES=260;
+const PRICE_KES=10; // TEST PRICE. Put back to 260 before launch (also in the payment function)
+$('pk').textContent=PRICE_KES;
 let gAcc=null,gEdit=0,gpic=null,pendingW=null;
 async function shrink(f){try{let b=await createImageBitmap(f),k=Math.min(1,512/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',.85))}catch(e){return f}}
 $('file-gpic').onchange=async e=>{let f=e.target.files[0];e.target.value='';if(!f)return;gpic=await shrink(f);let im=$('g-pic');im.src=URL.createObjectURL(gpic);im.style.display='block'};
@@ -552,4 +553,5 @@ Object.keys(W).forEach(k=>{let f=W[k];if(typeof f!=='function'||skip.includes(k)
 addEventListener('offline',()=>toast('You are offline. Check your internet.'));
 async function doLogin(){try{let em=$('li-em').value.trim().toLowerCase(),p=$('li-pw').value;if(!em||!p)return alert('Enter your email and password.');await W.signIn(em,p);if(!(await W.myProfile())){toast('No wishing account yet. Tap Make a wish to create one.');return go(1)}await boot()}catch(e){alert(e.message)}}
 function forgotPw(){alert('Message us on Instagram @wigrante with the email you signed up with, and we will reset your password for you.');window.open('https://www.instagram.com/wigrante','_blank')}
+function eye(id,b){let i=$(id);i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'SHOW':'HIDE'}
 boot();
