@@ -21,8 +21,9 @@ const W = {
 
   /* ---------- FILES (photos / videos go to Storage, not the database) ---------- */
   async upload(file, uid) {
+    if (file.type && file.type.startsWith("image/") && file.type !== "image/gif") file = await shrink(file, 1280);
     const ext = (file.name && file.name.includes(".") ? file.name.split(".").pop() : (file.type.split("/")[1] || "bin")).toLowerCase();
-    const path = `${uid}/${crypto.randomUUID()}.${ext}`;
+    const path = `${uid}/${(crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2))}.${ext}`;
     ok(await sb.storage.from("media").upload(path, file, { contentType: file.type }));
     return { url: sb.storage.from("media").getPublicUrl(path).data.publicUrl, type: file.type.startsWith("video") ? "video" : "image" };
   },
@@ -57,7 +58,7 @@ const W = {
   },
   async deleteWish(id) { ok(await sb.from("wishes").delete().eq("id", id)); },
   async myWishes() { const u = await W.user(); return ok(await sb.from("wishes").select(W.WISH_SELECT).eq("wisher_id", u.id).order("created_at", { ascending: false })); },
-  async feed(n = 30) { return ok(await sb.rpc("feed", { n }).select(W.WISH_SELECT)); },   // random mix every time
+  async feed(n = 30) { return ok(await sb.rpc("feed", { n }).select(W.WISH_SELECT)).sort(() => Math.random() - 0.5); },
   async search(q) { return ok(await sb.rpc("search_wishes", { q }).select(W.WISH_SELECT)); },
   async setBackground(id, bg) { ok(await sb.from("wishes").update({ background: bg }).eq("id", id)); },
 
@@ -98,7 +99,7 @@ const W = {
 
   async notifs() { return ok(await sb.from("notifications").select("*").order("created_at", { ascending: false })); },
   async delNotifs(ids) { ok(await sb.from("notifications").delete().in("id", ids)); },
-  async fulfilled() { const u = await W.user(); return ok(await sb.from("wishes").select("id, owner:profiles!wishes_wisher_id_fkey(id,name,country,age,gender,pic_url)").eq("granter_id", u.id).eq("done", true)); },
+  async fulfilled() { const u = await W.user(); const p = ok(await sb.from("points").select("wisher_id").eq("granter_id", u.id).order("created_at", { ascending: false })); const ids = [...new Set(p.map(x => x.wisher_id).filter(Boolean))]; if (!ids.length) return []; return ok(await sb.from("profiles").select("id,name,country,age,gender,pic_url").in("id", ids)).map(o => ({ id: o.id, owner: o })); },
   async setDone(id, d) { ok(await sb.rpc("set_done", { p_wish: id, p_done: d })); },
   async unlockable() { return ok(await sb.rpc("my_unlockable")); },
   async releaseLock(id) { ok(await sb.rpc("release_lock", { p_wish: id })); },
@@ -126,7 +127,7 @@ const W = {
     else ok(await sb.from("saves").insert({ wish_id: wishId, user_id: u.id }));
   },
   async comments(wishId) { return ok(await sb.from("comments").select("*, author:profiles(id,name,pic_url)").eq("wish_id", wishId).order("created_at", { ascending: false })); },
-  async commentsFor(ids) { return ok(await sb.from("comments").select("*, author:profiles(id,name,pic_url)").in("wish_id", ids)); },
+  async commentsFor(ids) { return ok(await sb.from("comments").select("id,wish_id,user_id").in("wish_id", ids)); },
   async addComment(wishId, { supports, body, files, media: pre }) {   // one comment per person per wish
     const u = await W.user(); const media = [...(pre || []), ...(await W.uploadAll(files || [], u.id))];
     return ok(await sb.from("comments").insert({ wish_id: wishId, user_id: u.id, supports, body, media }));
@@ -145,7 +146,7 @@ const urlCache=new WeakMap();
 const blobUrl=f=>{if(f.url)return f.url;let u=urlCache.get(f);if(!u){u=URL.createObjectURL(f);urlCache.set(f,u)}return u};
 const pauseAll=except=>{document.querySelectorAll('video,audio').forEach(v=>{if(v!==except&&!v.paused){try{v.pause()}catch{}}})};
 const playSafe=el=>{if(!el)return;try{let p=el.play();if(p&&p.catch)p.catch(()=>{})}catch{}};
-const go=n=>{let target=$('s'+n);if(!target)return;S().forEach(s=>s.classList.toggle('on',s===target));if(n!=6){bu.forEach(rv);bu=[]}if(n==9)renderRank();if(n==5){drawSv();paintBadges();checkNotifs();let tp=$('tp');if(tp)tp.scrollLeft=tabi*tp.clientWidth}scrollTo(0,0)};
+const go=n=>{let target=$('s'+n);if(!target)return;if(n!=6){let s6=$('s6');if(s6&&s6.classList.contains('on')&&!s6.classList.contains('wp')&&!s6.classList.contains('search-results-view')&&feedList)feedTop=fd.scrollTop}S().forEach(s=>s.classList.toggle('on',s===target));if(n!=6){bu.forEach(rv);bu=[]}if(n==9)renderRank();if(n==5){drawSv();paintBadges();checkNotifs();let tp=$('tp');if(tp)tp.scrollLeft=tabi*tp.clientWidth}scrollTo(0,0)};
 let wc={},db,acc,pic="",ed=0,pw,ew=0,ws=[],rx={},vo=0,cw,sup=1,ec=0,tabi=0,bgs=[],bu=[],icb,wcur=null,goToFeedAfterLoad=false,cmMediaList=[],chMediaList=[],searchTimeout;
 
 const ask=(msg,typ,cb,lbl)=>{$('mm').textContent=msg;$('mi').style.display=typ?'block':'none';$('mi').value='';$('my').disabled=!!typ;$('my').textContent=lbl||'Delete';icb=cb;$('md').classList.add('sh');if(typ)$('mi').focus()},mx=()=>$('md').classList.remove('sh'),toast=m=>{let x=$('tt');x.textContent=m;x.classList.remove('go');void x.offsetWidth;x.classList.add('go')};
@@ -167,7 +168,7 @@ const ewish=id=>{let w=ws.find(x=>x.id==id);if(!w)return;ew=id;$('txt').value=w.
 const dwish=id=>ask("Delete this wish?",0,async()=>{try{await W.deleteWish(id);ws=ws.filter(x=>x.id!=id);delete rx[id];draw()}catch(e){alert(e.message)}});
 const mk=()=>({id:ew||Date.now(),title:t.value.trim(),text:$('txt').value.trim(),files:[...$('main-pv').children].map(d=>d.f)});
 const clr=()=>{$('txt').value='';t.value='';$('main-pv').innerHTML=''};
-const fin=async()=>{let w=pw,id=ew;pw=null;ew=0;try{if(id)await W.editWish(id,{title:w.title,body:w.text,keep:w.files.filter(f=>f.url),files:w.files.filter(f=>!f.url)});else await W.createWish({title:w.title,body:w.text,files:w.files});await loadMine();clr();go(5)}catch(e){pw=w;ew=id;if(e.limit)ask("You have used your 20 free wishes. Pay 2$ for 20 more wishes?",0,()=>payFor('wish_pack',{},async()=>{await fin()}),'Pay');else alert(e.daily?'You can post only 3 wishes a day. Come back tomorrow.':e.message)}};
+const fin=async()=>{let w=pw,id=ew;pw=null;ew=0;try{if(id)await W.editWish(id,{title:w.title,body:w.text,keep:w.files.filter(f=>f.url),files:w.files.filter(f=>!f.url)});else await W.createWish({title:w.title,body:w.text,files:w.files});await loadMine();clr();go(5);toast(id?'Wish updated.':'Your wish is posted! Granters can now find it.')}catch(e){pw=w;ew=id;if(e.limit)ask("You have used all your free wishes. Pay 2$ once to add 20 more wishes. Pay now?",0,()=>payFor('wish_pack',{},async()=>{await fin()}),'Pay');else alert(e.daily?'You can post only 3 wishes a day. Come back tomorrow.':e.message)}};
 const tabTo=k=>{tabi=k;let tp=$('tp');if(tp)tp.scrollTo({left:k*tp.clientWidth,behavior:'smooth'})};
 $('tp').onscroll=()=>{let p=$('tp');if(!p||!p.clientWidth)return;tabi=Math.round(p.scrollLeft/p.clientWidth);document.querySelectorAll('.tab').forEach((x,i)=>x.classList.toggle('cur',i==tabi))};
 const sv=()=>rx.saved||(rx.saved={id:'saved',ids:[]}),bt=()=>rx.bought||(rx.bought={id:'bought',ids:[]}),svL=()=>[...sv().ids].reverse().map(id=>wc[id]).filter(Boolean);
@@ -213,7 +214,7 @@ const rv=u=>typeof u==="string"&&u.startsWith('blob:')&&URL.revokeObjectURL(u),i
 const rmBg=e=>{if(!e)return;let o=e.querySelector('.bgl');if(o){o.querySelectorAll('[data-u]').forEach(m=>rv(m.dataset.u));o.remove()}e.classList.remove('hb')};
 const setBg=e=>{rmBg(e);if(!e||!e.w)return;let rec=rx[e.w.id];if(!rec)return;let b=bgs.find(x=>x.id==rec.bg);if(!b||!e.m)return;let d=document.createElement('div');d.className='bgl';if(b.css){d.style.background=b.css}else{let u=bu2(b),v=isV(b),m=document.createElement(v?'video':'img');m.dataset.u=u;if(v){m.muted=m.playsInline=true;m.controls=false;m.disablePictureInPicture=true;m.preload='metadata'}m.src=u;d.append(m)}e.prepend(d);e.classList.add('hb');play(e)};
 
-function card(w){let o=w.owner||acc,e=document.createElement('section');e.className='wi';e.w=w;e.sound=true;rx[w.id]=rx[w.id]||{id:w.id,lk:[],cm:[]};e.innerHTML=`<div class="lc"><button class="ic" data-a="lk">${HI}<i></i></button><button class="ic" data-a="cm">${CI}<i></i></button><button class="ic" data-a="sv">${BI}<i></i></button><button class="ic" data-a="call">${CA}<i></i></button><div class="tx" data-a="tx"><h4></h4><p></p><span class="rd"></span></div></div><div class="rc"><div class="pf"><div class="rw"><div class="rg"></div><i class="od"></i></div><button class="mre" data-a="mr">More</button></div><div class="bx pb"><div class="mc"></div><em class="ct"></em></div><div class="bx vb"><div class="mc"></div><em class="ct"></em></div></div>`;e.querySelector('h4').textContent=w.title;e.querySelector('p').textContent=w.text;av(e.querySelector('.rg'),o);if(w.done)e.querySelector('[data-a="call"]').style.display='none';e.querySelector('.od').hidden=!!(w.owner&&!w.owner.online);e.querySelector('.pb').hidden=!(w.files||[]).some(f=>f.type.startsWith('image'));e.querySelector('.vb').hidden=!(w.files||[]).some(f=>f.type.startsWith('video'));if(!(w.files||[]).length){e.classList.add('nm');e.querySelector('.rc').append(e.querySelector('.tx'))}e.querySelectorAll('.mc').forEach(m=>{m.onscroll=()=>{ct(e);clearTimeout(m.t);m.t=setTimeout(()=>play(e),100);[...m.children].forEach((c,j)=>{let v=c.firstChild;if(v&&v.pause&&j!==Math.round(m.scrollLeft/(m.clientWidth||1))){try{v.pause()}catch{};try{v.currentTime=0}catch{}}})}});if(w.done&&w.granter)e.insertAdjacentHTML('beforeend',stampHTML(w));upd(e);return e}
+function card(w){let o=w.owner||acc,e=document.createElement('section');e.className='wi';e.w=w;e.sound=true;rx[w.id]=rx[w.id]||{id:w.id,lk:[],cm:[]};e.innerHTML=`<div class="lc"><button class="ic" data-a="lk">${HI}<i></i></button><button class="ic" data-a="cm">${CI}<i></i></button><button class="ic" data-a="sv">${BI}<i></i></button><button class="ic" data-a="call">${CA}<i></i></button><div class="tx" data-a="tx"><h4></h4><p></p><span class="rd"></span></div></div><div class="rc"><div class="pf"><div class="rw"><div class="rg"></div><i class="od"></i></div><button class="mre" data-a="mr">More</button></div><div class="bx pb"><div class="mc"></div><em class="ct"></em></div><div class="bx vb"><div class="mc"></div><em class="ct"></em></div></div>`;e.querySelector('h4').textContent=w.title;e.querySelector('p').textContent=w.text;av(e.querySelector('.rg'),o);if(w.done)e.querySelector('[data-a="call"]').style.display='none';e.querySelector('.od').hidden=!!(w.owner&&!w.owner.online);e.querySelector('.pb').hidden=!(w.files||[]).some(f=>f.type.startsWith('image'));e.querySelector('.vb').hidden=!(w.files||[]).some(f=>f.type.startsWith('video'));if(!(w.files||[]).length){e.classList.add('nm');e.querySelector('.rc').append(e.querySelector('.tx'))}e.querySelectorAll('.mc').forEach(m=>{m.onscroll=()=>{ct(e);clearTimeout(m.t);m.t=setTimeout(()=>play(e),100);[...m.children].forEach((c,j)=>{let v=c.firstChild;if(v&&v.pause&&j!==Math.round(m.scrollLeft/(m.clientWidth||1))){try{v.pause()}catch{};try{v.currentTime=0}catch{}}})}});if(w.done&&w.granter){let l=e.querySelector('.lc');l.insertAdjacentHTML('afterbegin',stampHTML(w));l.style.paddingTop='64px'}upd(e);return e}
 function mount(e){
   if(e.m) return;
   if(e.querySelector('.mi')) { e.m=1; return; }
@@ -225,7 +226,7 @@ function unmount(e){if(!e.m)return;e.m=0;rmBg(e);e.querySelectorAll('.mc').forEa
 const io1=new IntersectionObserver(es=>es.forEach(x=>x.isIntersecting?mount(x.target):unmount(x.target)),{root:fd,rootMargin:'300% 0px'}),io2=new IntersectionObserver(es=>es.forEach(x=>{x.target.a=x.isIntersecting;play(x.target);if(x.isIntersecting)stampIn(x.target)}),{root:fd,threshold:.6});
 function buildFeed(list){io1.disconnect();io2.disconnect();let l=(list||[]).map(card);if(!l.length)fd.innerHTML='<div class="em">No wishes yet.</div>';else{fd.replaceChildren(...l);l.forEach(e=>{io1.observe(e);io2.observe(e)})}}
 let searchReturnToScroll=false;
-const openFeed=async(list,start,fromSearch=false)=>{searchReturnToScroll=fromSearch;let s6=$('s6');if(s6){s6.classList.remove('wp');s6.classList.toggle('search-results-view',fromSearch)}wcur=null;if(!list){try{list=(await W.feed()).map(adapt)}catch(e){console.error(e);list=[]}}try{await hydrate(list)}catch(e){}buildFeed(list);go(6);fd.scrollTop=0;if(start){let el=[...fd.children].find(x=>x.w&&x.w.id==start);if(el)fd.scrollTop=el.offsetTop}};
+const openFeed=async(list,start,fromSearch=false,forceNew=false)=>{searchReturnToScroll=fromSearch;let s6=$('s6');if(s6){s6.classList.remove('wp');s6.classList.toggle('search-results-view',fromSearch)}wcur=null;let keep=false;if(!list&&feedList&&!forceNew){list=feedList;keep=true}if(!list){try{list=(await W.feed()).map(adapt);feedList=list}catch(e){console.error(e);list=[]}}try{await hydrate(list)}catch(e){}buildFeed(list);go(6);fd.scrollTop=keep?feedTop:0;if(start){let el=[...fd.children].find(x=>x.w&&x.w.id==start);if(el)fd.scrollTop=el.offsetTop}};
 const backFeed=()=>{if(searchReturnToScroll)go(9);else go(5)};
 document.onvisibilitychange=()=>document.hidden?fd.querySelectorAll('video').forEach(v=>{try{v.pause()}catch{}}):fd.querySelectorAll('.wi').forEach(play);
 
@@ -235,7 +236,7 @@ fd.onclick=e=>{
   if(!a){let m=e.target.closest('.mi');if(m)vopen(p.w.files,p.w.files.indexOf(m.f));return}
   let k=a.dataset.a,r=rx[p.w.id];if(!r)return;
   if(k=='lk'){let was=r.lk.some(meL);r.lk=was?r.lk.filter(x=>!meL(x)):[...r.lk,acc.uid];upd(p);W.toggleLike(p.w.id,was).catch(()=>toast('Could not save like'))}
-  else if(k=='cm'){cw=p;r.cm.some(meC)?openCm():$('sp').classList.add('sh')}
+  else if(k=='cm'){cw=p;r.cm.some(meC)?openCm():(p.w.owner&&p.w.owner.uid===acc.uid?(sup=1,openCm()):$('sp').classList.add('sh'))}
   else if(k=='sv')tgS(p.w.id);
   else if(k=='call'){callWish(p.w)}
   else if(k=='mr'){let o=p.w.owner||acc;$('m-name').textContent=o.name;$('m-age').textContent=o.age;$('m-gen').textContent=o.gender;$('m-cty').textContent=o.country;$('ms').classList.add('sh')}
@@ -244,12 +245,12 @@ fd.onclick=e=>{
 
 const openWish=id=>{let w=(ws||[]).find(x=>x.id==id);if(!w)return;searchReturnToScroll=false;wcur=w;let s6=$('s6');if(s6)s6.classList.add('wp');let wt=$('wt6');if(wt)wt.textContent=w.title;rx[w.id]=rx[w.id]||{id:w.id,lk:[],cm:[]};buildFeed([w]);renderBgs();go(6);fd.scrollTop=0};
 function renderBgs(){bu.forEach(rv);bu=[];let r=wcur?rx[wcur.id]:null,f=document.createDocumentFragment();bgs.forEach(b=>{let c=document.createElement('div'),own=!b.price||bt().ids.includes(b.id),on=!!r&&r.bg==b.id;c.className='bc'+(on?' on':'');c.dataset.id=b.id;c.innerHTML='<div class="bt"></div><div class="bn"></div><div class="bp"></div>';let m=document.createElement('div');m.style.width='100%';m.style.height='100%';m.style.background=b.css||'#fff';c.firstChild.append(m);c.querySelector('.bn').textContent=b.name;c.querySelector('.bp').textContent=on?'APPLIED':!b.price?'FREE':own?'OWNED':'$'+b.price.toFixed(2);f.append(c)});$('br').replaceChildren(f)}
-const useBg=id=>{if(!wcur)return;let bb=bgs.find(x=>x.id==id);if(bb&&bb.price&&!bt().ids.includes(id))return ask("Buy the Blue background for 2$? It is yours forever.",0,()=>payFor('background',{background:'blue'},()=>{bt().ids.push('bg-blue');renderBgs();useBg(id)}),'Pay');let r=rx[wcur.id];if(!r)return;r.bg=r.bg==id?null:id;W.setBackground(wcur.id,r.bg==='bg-blue'?'blue':'white').catch(()=>{});let el=fd.querySelector('.wi');if(el)setBg(el);renderBgs()};
+const useBg=id=>{if(!wcur)return;let bb=bgs.find(x=>x.id==id);if(bb&&bb.price&&!bt().ids.includes(id))return ask("Get the Blue background for 2$? You pay once and can use it on all your wishes, forever.",0,()=>payFor('background',{background:'blue'},()=>{bt().ids.push('bg-blue');renderBgs();useBg(id)}),'Pay');let r=rx[wcur.id];if(!r)return;r.bg=r.bg==id?null:id;W.setBackground(wcur.id,r.bg==='bg-blue'?'blue':'white').catch(()=>{});let el=fd.querySelector('.wi');if(el)setBg(el);renderBgs()};
 $('br').onclick=e=>{let c=e.target.closest('.bc');if(!c)return;let b=bgs.find(x=>x.id==c.dataset.id);if(!b)return;useBg(b.id)};
 
-const grow=()=>{let c=$('ci');c.style.height='auto';c.style.height=Math.min(c.scrollHeight,110)+'px'};
+const grow=()=>{if(window.CSS&&CSS.supports&&CSS.supports('field-sizing','content'))return;let c=$('ci');c.style.height='auto';c.style.height=Math.min(c.scrollHeight,110)+'px'};
 function cmMediaHTML(list,idx){if(!list||!list.length)return'';return'<div class="cm-media">'+list.map((m,mi)=>{let v=m.type==='video',a=m.type==='audio';return`<div class="mm ${v||a?'v':''}" data-mi="${mi}" data-i="${idx}">${v?`<video src="${m.url}" playsinline preload="metadata"></video>`:a?`<div style="width:100%;height:100%;display:flex;justify-content:center;align-items:center;color:#fff;font-size:1.1rem">♪</div>`:`<img src="${m.url}">`}</div>`}).join('')+'</div>'}
-const drawCm=()=>{let r=rx[cw.w.id];if(!r)return;let mine=r.cm.find(meC),f=document.createDocumentFragment();[...r.cm].sort((a,b)=>meC(b)-meC(a)||(b.ts||0)-(a.ts||0)).forEach((c,idx)=>{let m=meC(c),o=m?acc:{name:c.n,pic:c.p},d=document.createElement('div');d.className='ci'+(m?' me':'');d.innerHTML='<div class="av2"></div><div class="cc"><p><b></b> <span></span></p><small class="dt"></small></div>';av(d.firstChild,o);d.querySelector('b').textContent=o.name+(c.s?' supports :':" doesn't support :");d.querySelector('span').textContent=c.t;d.querySelector('.dt').textContent=c.ts?dt(c.ts)+(c.ed?' · edited '+dt(c.ed):''):'';if(c.media&&c.media.length)d.querySelector('.cc').insertAdjacentHTML('beforeend',cmMediaHTML(c.media,idx));if(m){let a=document.createElement('div');a.className='ca';a.innerHTML=`<b onclick="edCm()">${ec?'Cancel':'Edit'}</b><b class="d" onclick="delCm()">Delete</b>`;d.querySelector('.cc').append(a)}f.append(d)});$('cl').replaceChildren(f);if(!r.cm.length)$('cl').innerHTML='<div class="em">No comments yet.</div>';$('cb').hidden=!!mine&&!ec;$('cl').scrollTop=0};
+const drawCm=()=>{let r=rx[cw.w.id];if(!r)return;let mine=r.cm.find(meC),f=document.createDocumentFragment();[...r.cm].sort((a,b)=>meC(b)-meC(a)||(b.ts||0)-(a.ts||0)).forEach((c,idx)=>{let m=meC(c),o=m?acc:{name:c.n,pic:c.p},d=document.createElement('div');d.className='ci'+(m?' me':'');d.innerHTML='<div class="av2"></div><div class="cc"><p><b></b> <span></span></p><small class="dt"></small></div>';av(d.firstChild,o);d.querySelector('b').textContent=o.name+(cw.w.owner&&cw.w.owner.uid===c.u?' (wisher) :':(c.s?' supports :':" doesn't support :"));d.querySelector('span').textContent=c.t;d.querySelector('.dt').textContent=c.ts?dt(c.ts)+(c.ed?' · edited '+dt(c.ed):''):'';if(c.media&&c.media.length)d.querySelector('.cc').insertAdjacentHTML('beforeend',cmMediaHTML(c.media,idx));if(m){let a=document.createElement('div');a.className='ca';a.innerHTML=`<b onclick="edCm()">${ec?'Cancel':'Edit'}</b><b class="d" onclick="delCm()">Delete</b>`;d.querySelector('.cc').append(a)}f.append(d)});$('cl').replaceChildren(f);if(!r.cm.length)$('cl').innerHTML='<div class="em">No comments yet.</div>';$('cb').hidden=!!mine&&!ec;$('cl').scrollTop=0};
 $('cl').onclick=e=>{let mm=e.target.closest('.mm');if(!mm)return;let idx=+mm.dataset.i,mi=+mm.dataset.mi;let r=rx[cw.w.id];if(!r)return;let sorted=[...r.cm].sort((a,b)=>meC(b)-meC(a)||(b.ts||0)-(a.ts||0));let c=sorted[idx];if(!c||!c.media)return;openMedia(c.media,mi)};
 const openCm=async()=>{$('sp').classList.remove('sh');ec=0;cmMediaList=[];$('cpv').innerHTML='';$('cpv').classList.remove('sh');$('pt').textContent=cw.w.title;try{rx[cw.w.id].cm=(await W.comments(cw.w.id)).map(adaptC)}catch(e){}drawCm();$('cm').classList.add('sh');cmSig=cmS(rx[cw.w.id].cm);clearInterval(cmPoll);cmPoll=setInterval(cmTick,3000)};
 const cmx=()=>{clearInterval(cmPoll);ec=0;$('ci').value='';$('ci').placeholder='Comment';grow();$('ci').blur();cmMediaList=[];$('cpv').innerHTML='';$('cpv').classList.remove('sh');$('cm').classList.remove('sh');upd(cw)};
@@ -272,7 +273,7 @@ const edCm=()=>{
   grow();drawCm();if(ec)$('ci').focus();
 };
 const delCm=()=>ask("Delete your comment?",0,async()=>{let r=rx[cw.w.id];if(!r)return;let m=r.cm.find(meC);if(!m)return;try{await W.deleteComment(m.id)}catch(e){return alert(e.message)}r.cm=r.cm.filter(c=>!meC(c));cmx()});
-let sending=0;const send=async()=>{if(sending)return;sending=1;try{await send0()}finally{sending=0}};const send0=async()=>{let v=$('ci').value.trim();if(!v&&!cmMediaList.length)return;let r=rx[cw.w.id];if(!r)return;let m=r.cm.find(meC);try{let media=[];for(const x of cmMediaList)media.push(x.url.startsWith('data:')?await W.upload(await (await fetch(x.url)).blob(),acc.uid):x);if(m){if(!ec)return;await W.editComment(m.id,{body:v,media})}else await W.addComment(cw.w.id,{supports:!!sup,body:v,media});r.cm=(await W.comments(cw.w.id)).map(adaptC)}catch(e){return alert(e.message)}ec=0;cmMediaList=[];$('cpv').innerHTML='';$('cpv').classList.remove('sh');$('ci').value='';$('ci').placeholder='Comment';grow();drawCm()};
+let sending=0;const send=async()=>{if(sending)return;sending=1;try{await send0()}finally{sending=0}};const send0=async()=>{let v=$('ci').value.trim();if(!v&&!cmMediaList.length)return;let r=rx[cw.w.id];if(!r)return;let m=r.cm.find(meC);try{let media=[];for(const x of cmMediaList)media.push(x.url.startsWith('data:')?await W.upload(await (await fetch(x.url)).blob(),acc.uid):x);if(m){if(!ec)return;await W.editComment(m.id,{body:v,media})}else await W.addComment(cw.w.id,{supports:!!sup,body:v,media});r.cm=(await W.comments(cw.w.id)).map(adaptC)}catch(e){return alert(friendly(e))}ec=0;cmMediaList=[];$('cpv').innerHTML='';$('cpv').classList.remove('sh');$('ci').value='';$('ci').placeholder='Comment';grow();drawCm()};
 $('file-cm').onchange=e=>{
   let files=photoVideoFiles(e.target.files); e.target.value='';
   if(!files.length) return;
@@ -297,7 +298,7 @@ $('sy').onclick=()=>{sup=1;openCm()};$('sn').onclick=()=>{sup=0;openCm()};$('ci'
 const reportChat=async b=>{if(!curChat||curChat.role!=='wisher'||curChat.search)return;try{if(b.getAttribute('aria-pressed')==='true'){await W.unreport(curChat.w.id);b.setAttribute('aria-pressed','false');toast('Report removed')}else{await W.report(curChat.w.id);b.setAttribute('aria-pressed','true');toast('Report sent. Tap again to undo it.')}}catch(e){toast(/duplicate/.test(e.message)?'You already reported this':'You can report only after you both have chatted')}};
 
 
-const sendChat=async()=>{if(!curChat||chSending)return;let v=$('ch-txt').value.trim();if(!v&&!chMediaList.length)return;chSending=1;try{let media=[];for(const x of chMediaList)media.push(x.url.startsWith('data:')?await W.upload(await (await fetch(x.url)).blob(),acc.uid):x);if(curChat.edit>=0){await W.editMsg(curChat.msgs[curChat.edit].id,v,media);curChat.edit=-1}else await W.sendMsg(curChat.w.id,v,media);$('ch-txt').value='';chMediaList=[];pvChat();curChat.msgs=await W.messages(curChat.w.id);drawChat()}catch(e){alert(e.message)}chSending=0};
+const sendChat=async()=>{if(!curChat||chSending)return;let v=$('ch-txt').value.trim();if(!v&&!chMediaList.length)return;chSending=1;try{let media=[];for(const x of chMediaList)media.push(x.url.startsWith('data:')?await W.upload(await (await fetch(x.url)).blob(),acc.uid):x);if(curChat.edit>=0){await W.editMsg(curChat.msgs[curChat.edit].id,v,media);curChat.edit=-1}else await W.sendMsg(curChat.w.id,v,media);$('ch-txt').value='';chMediaList=[];pvChat();curChat.msgs=await W.messages(curChat.w.id);drawChat()}catch(e){alert(friendly(e))}chSending=0};
 
 const editChatMsg=idx=>{let m=curChat&&curChat.msgs[idx];if(!m||m.sender_id!==acc.uid)return;curChat.edit=idx;$('ch-txt').value=m.body||'';chMediaList=[...(m.media||[])];pvChat();$('ch-txt').focus()};
 
@@ -372,10 +373,7 @@ async function renderSearch(q){if(!q)return;let results=[];try{results=(await W.
       else preview.decoding='async';
       media.append(preview);
     } else {
-      let avatar = document.createElement('div');
-      avatar.className = 'av';
-      if(w.owner&&w.owner.pic){let img=document.createElement('img');img.src=w.owner.pic;img.alt='';avatar.append(img)}
-      media.append(avatar);
+      let tx=document.createElement('div');tx.style.cssText='position:absolute;inset:0;padding:12px 10px 44px;font-size:.78rem;line-height:1.4;color:#0000a0;font-weight:600;overflow:hidden;background:linear-gradient(135deg,#e7e9f7,#cfd2eb);word-break:break-word';tx.textContent=(w.text||'').slice(0,160);media.append(tx);
     }
     let title = document.createElement('div');
     title.className = 'ttl';
@@ -478,7 +476,7 @@ async function loadMine(){ws=(await W.myWishes()).map(adapt);try{await hydrate(w
 async function loadSaves(){let r=await W.mySaves();sv().ids=r.map(x=>x.wish_id);r.forEach(x=>x.wish&&adapt(x.wish))}
 const dbg=t=>{let d=$('dbg');if(d)d.textContent=t};
 async function boot(){loading(1,'Opening Wigrante...');try{await boot0()}finally{loading(-1,'x')}}
-async function boot0(){loadPins();try{dbg('Checking your account...');let u=await W.user();if(!u)dbg('Not logged in on this phone yet. Tap LOG IN or Make a wish.');if(u){let p=await W.myProfile();if(!p)dbg('Logged in as '+(u.email||'guest')+', but the wishing account is not finished. Tap Make a wish.');if(p){dbg('Opening your scroll...');acc=ap(p);render();await Promise.all([loadMine(),loadSaves().catch(()=>{})]);try{W.sb.channel("nt").on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"user_id=eq."+acc.uid},()=>{$("s5").classList.contains("on")?checkNotifs():toast("You have a new notification")}).subscribe()}catch(e){}try{(await W.ownedBgs()).forEach(b=>{let i=b==='blue'?'bg-blue':b;if(!bt().ids.includes(i))bt().ids.push(i)})}catch(e){}drawSv();await openFeed();recoverPay();return}}}catch(e){console.error(e);dbg('Error: '+(e.message||e));go(1);toast('Could not open your account: '+(e.message||e));return}go(1)}
+async function boot0(){loadPins();try{dbg('Checking your account...');let u=await W.user();if(!u)dbg('Not logged in on this phone yet. Tap LOG IN or Make a wish.');if(u){let p=await W.myProfile();if(!p)dbg('Logged in as '+(u.email||'guest')+', but the wishing account is not finished. Tap Make a wish.');if(p){dbg('Opening your scroll...');acc=ap(p);render();await Promise.all([loadMine(),loadSaves().catch(()=>{})]);try{W.sb.channel("nt").on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"user_id=eq."+acc.uid},()=>{$("s5").classList.contains("on")?checkNotifs():toast("You have a new notification")}).subscribe()}catch(e){}try{(await W.ownedBgs()).forEach(b=>{let i=b==='blue'?'bg-blue':b;if(!bt().ids.includes(i))bt().ids.push(i)})}catch(e){}drawSv();await openFeed(null,0,false,true);recoverPay();return}}}catch(e){console.error(e);dbg('Error: '+(e.message||e));go(1);toast('Could not open your account: '+(e.message||e));return}go(1)}
 /* === CHAT (wisher + granter) === */
 let curChat=null,chSending=0,lastT=0,typT,chPoll=0;
 function esc(x){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -488,7 +486,7 @@ async function callWish(w){try{
   if(w.owner&&w.owner.uid===acc.uid)return openChat(w,'wisher');
   w.granter_id=await W.wishGranter(w.id);let g=await W.myGranter();gAcc=g;
   if(w.granter_id===acc.uid)return openChat(w,'granter');
-  if(g&&g.frozen_until&&new Date(g.frozen_until)>new Date())return toast('Your account has been frozen due to frequent reports of scam and fraud. ⚠️');
+  if(g&&g.frozen_until&&new Date(g.frozen_until)>new Date())return toast('Your account is frozen because of repeated reports of scam or fraud. ⚠️ You can lock wishes again when the freeze ends.');
   if(w.granter_id)return toast('Sorry, this wish has a Granter. Please check another wish.');
   pendingW=w;if(!g){resetG();go(11)}else go(12)
 }catch(e){alert(e.message)}}
@@ -500,12 +498,12 @@ async function openChat(w,role){try{
   document.querySelector('.ch-more').innerHTML=(search?'<div class="shimmer"></div>':'')+'MORE';
   if(search)$('ch-av').innerHTML='<div class="shimmer"></div>';else{av($('ch-av'),{pic:o.pic_url,name:o.name});let im=$('ch-av').querySelector('img');if(im)im.style.cssText='width:100%;height:100%;object-fit:cover'}
   $('ch-txt').disabled=false;$('ch-txt').placeholder=role==='wisher'?'Chat with granter . . .':'Chat with wisher . . .';chMediaList=[];pvChat();
-  go(8);drawChat();if(search&&!ms.length)$('ch-list').innerHTML='<div class="em">Searching for a granter . . .</div>';
+  go(8);drawChat();if(search&&!ms.length)$('ch-list').innerHTML='<div class="em">Waiting for a granter.<br>When someone locks your wish, you will chat here.<br>You can write to them now.</div>';
   if(!search)W.markRead(w.id);
   curChat.ch=W.subscribe(w.id,()=>chTick(),()=>{});chPoll=setInterval(chTick,2500)
 }catch(e){alert(e.message)}}
 const chSig=ms=>ms.length+':'+ms.map(m=>(m.edited_at||'')+(m.read_at||'')).join('|');
-async function chTick(){let c=curChat;if(!c)return;try{
+async function chTick(){let c=curChat;if(document.hidden||!c)return;try{
   if(c.search){let g=await W.wishGranter(c.w.id);if(g){c.w.granter_id=g;return openChat(c.w,'wisher')}}
   let ms=await W.messages(c.w.id),s=chSig(ms);if(c!==curChat)return;if(s!==c.sig){c.sig=s;c.msgs=ms;drawChat();if(!c.search)W.markRead(c.w.id)}
   let tp=await W.typingNow(c.w.id,'chat'),ls=c.oid?await W.lastSeen(c.oid):null;if(c!==curChat)return;
@@ -528,10 +526,10 @@ async function renderRank(){let box=$('se-default-area');try{let rows=await W.ra
 function rankMore(id){let r=RK[id];if(!r)return;$('m-name').textContent=r.name;$('m-age').textContent=r.age;$('m-gen').textContent=r.gender;$('m-cty').textContent=r.country;$('ms').classList.add('sh')}
 async function showPos(){try{let g=await W.myGranter();if(!g)return toast('Create a granter account first to see your position');let r=await W.myRank(acc.uid);$('pos-overlay').querySelector('.pos-num').textContent=r?r.position:'-';$('pos-overlay').classList.add('sh')}catch(e){}}
 /* === GRANTER ACCOUNT + PAYMENTS === */
-const PRICE_KES=10; // TEST PRICE. Put back to 260 before launch (also in the payment function)
+const PRICE_KES=260; // $2
 $('pk').textContent=PRICE_KES;
 let gAcc=null,gEdit=0,gpic=null,pendingW=null;
-async function shrink(f){try{let b=await createImageBitmap(f),k=Math.min(1,512/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',.85))}catch(e){return f}}
+async function shrink(f,mx){try{let b=await createImageBitmap(f),k=Math.min(1,(mx||512)/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',.85))}catch(e){return f}}
 $('file-gpic').onchange=async e=>{let f=e.target.files[0];e.target.value='';if(!f)return;gpic=await shrink(f);let im=$('g-pic');im.src=URL.createObjectURL(gpic);im.style.display='block'};
 function resetG(){gEdit=0;gpic=null;['g-name','g-country','g-age','g-gender','g-business'].forEach(k=>$(k).value='');$('g-pic').style.display='none';$('g-h').textContent='CREATE A GRANTER ACCOUNT FIRST';$('g-del').style.display='none'}
 function fillG(){let g=gAcc||{};$('g-name').value=g.name||'';$('g-country').value=g.country||'';$('g-age').value=g.age||'';$('g-gender').value=g.gender||'';$('g-business').value=g.business||'';gpic=null;if(g.pic_url){$('g-pic').src=g.pic_url;$('g-pic').style.display='block'}$('g-h').textContent='EDIT YOUR GRANTER ACCOUNT';$('g-del').style.display='block'}
@@ -548,14 +546,14 @@ async function confirmPay(ref,done){loading(1,'Confirming your payment...');let 
   alert(/not successful/i.test(err)?'The payment did not complete, so you were not charged.':'Your payment went through, but we could not finish setting it up yet ('+err+'). Do NOT pay again. Tap "Already paid?" on the pay screen, or reopen the app, and it finishes automatically. Your reference: '+ref);return false}finally{loading(-1,'x');payBusy(0)}}
 async function recoverPay(manual){let p=getPend();if(!p&&manual){let ref=prompt('Paste your payment reference (it starts with wg-). You can find it in your Paystack receipt or dashboard.');if(!ref)return;p={ref:ref.trim(),kind:'lock'}}if(!p)return;
   await confirmPay(p.ref,async d=>{if(p.kind==='lock'){if(!d.locked)return toast('That wish was taken by another granter. Your payment is being refunded.');let w=wc[d.wish_id]||adapt(ok(await sb.from('wishes').select(W.WISH_SELECT).eq('id',d.wish_id).single()));w.granter_id=acc.uid;await openChat(w,'granter')}else if(p.kind==='background'){bt().ids.push('bg-'+p.background);toast('Your background is ready')}else toast('Your 20 extra wishes are ready')})}
-function payLock(){if(!pendingW)return;let w=pendingW;payFor('lock',{wish_id:w.id},async d=>{if(!d.locked){alert(({taken:'Sorry, another granter locked this wish first.',own:'You cannot lock your own wish.',frozen:'Your granter account is frozen right now.',no_granter:'Your granter account was not found.',missing:'This wish no longer exists.'})[d.reason||'taken']+' Your payment is being refunded.');return go(6)}w.granter_id=acc.uid;await openChat(w,'granter')})}
+function payLock(){if(!pendingW)return;let w=pendingW;payFor('lock',{wish_id:w.id},async d=>{if(!d.locked){alert(({taken:'Sorry, another granter locked this wish first.',own:'You cannot lock your own wish.',frozen:'Your granter account is frozen right now.',no_granter:'Your granter account was not found.',missing:'This wish no longer exists.'})[d.reason||'taken']+' Your payment is being refunded.');return go(6)}w.granter_id=acc.uid;await openChat(w,'granter');toast('Payment confirmed. This wish is locked for you.')})}
 /* === WISH DONE TICK + NOTIFICATIONS === */
-const TICK_WAIT_MS=3000,TICK_TXT='3 seconds'; // TEST VALUES. Launch: 864000000 and '10 days'
+const TICK_WAIT_MS=864000000,TICK_TXT='10 days';
 function tickWish(id){let w=wc[id];if(!w)return;if(!w.granter_id)return toast('A granter must lock your wish first');
-  if(!w.done)return ask("By doing this you confirm that your wish has been granted. The call button will disappear, and this decision can't be changed until "+TICK_TXT+" have passed.",0,()=>doDone(id,true),'Confirm');
+  if(!w.done)return ask("Confirm that your wish has been granted? The granter earns 1 point, your wish gets a Wigrante stamp, and the call button disappears. You cannot undo this for "+TICK_TXT+".",0,()=>doDone(id,true),'Confirm');
   if(Date.now()-w.doneAt<TICK_WAIT_MS)return toast('You can change this after '+TICK_TXT);
   ask('Remove the tick from this wish?',0,()=>doDone(id,false),'Confirm')}
-async function doDone(id,d){try{await W.setDone(id,d);await loadMine()}catch(e){toast(/WAIT/.test(e.message)?'You can change this after '+TICK_TXT:e.message)}}
+async function doDone(id,d){try{await W.setDone(id,d);await loadMine();toast(d?'Marked as granted. The granter gets 1 point and a stamp on your wish.':'Tick removed.')}catch(e){toast(/WAIT/.test(e.message)?'You can change this after '+TICK_TXT:e.message)}}
 let nSkip=0,NT={},NTF=[];
 const leaveNotifs=()=>{nSkip=1;go(5)};
 const ntCol=(o,k)=>{NT[k]=o;return `<div class="col"><div class="cir">${o.pic_url?`<img src="${esc(o.pic_url)}">`:''}</div><div class="mb" onclick="ntMore('${k}')">MORE</div></div>`};
@@ -567,11 +565,16 @@ async function checkNotifs(){if(nSkip){nSkip=0;return}try{
   let ful=n.filter(x=>x.kind==='fulfilled'),rem=n.filter(x=>x.kind==='removed'),f=ful.length||rem.length?await W.fulfilled():[],c=ful.length||rem.length?await W.pointCount():0,h='';NT={};NTF=ful.map(x=>x.id);
   if(ful.length)h+=`<div class="nc w"><span class="nx" onclick="ntDel('f',this)">X</span><div class="row">${f.map(x=>ntCol(x.owner||{},'f'+x.id)).join('')}</div><div style="text-transform:uppercase;font-size:1rem;font-weight:700">CONGRATULATIONS 🎉<br>YOU HAVE FULFILLED ${c} WISH${c==1?'':'ES'} .</div></div>`;
   for(const x of rem){let p=await W.profileInfo(x.payload.wisher_id)||{};h+=`<div class="nc"><span class="nx" onclick="ntDel('${x.id}',this)">X</span>${ntCol(p,'r'+x.id)}<div>A wisher has just removed you from wish done list . So now you have fulfilled ${c} wish${c==1?'':'es'} only .</div></div>`}
+  for(const x of n.filter(x=>x.kind==='unlocked')){let p=await W.profileInfo(x.payload.wisher_id)||{};h+=`<div class="nc"><span class="nx" onclick="ntDel('${x.id}',this)">X</span>${ntCol(p,'u'+x.id)}<div>${esc(p.name||'A wisher')} unlocked you from the wish "${esc(x.payload.title||'')}" because you did not reply for 7 days. The wish is open to other granters again.</div></div>`}
+  for(const x of n.filter(x=>x.kind==='wish_deleted'))h+=`<div class="nc"><span class="nx" onclick="ntDel('${x.id}',this)">X</span><div>The wisher deleted the wish "${esc(x.payload.title||'')}" that you had locked.</div></div>`;
   u.forEach(id=>{let w=wc[id];h+=`<div class="nc"><span class="nx" onclick="this.closest('.nc').remove()">X</span><b>${esc(w?w.title:'')}</b><div style="color:#000;font-size:.72rem">If your current granter is not actively participating, you can release this lock.<br>Your wish will be re-opened to other granters who are ready and willing to fulfil your wish.</div><div class="ub" onclick="ntUnlock('${id}',this)">UNLOCK YOUR WISH</div></div>`});
   $('nt-grid').innerHTML=h;go(13)}catch(e){console.error(e)}}
 /* === LOADING INDICATORS === */
 let ldN=0,bzN=0;
-function loading(d,msg){ldN+=d;$('ld').classList.toggle('on',ldN>0);if(msg){bzN+=d;$('bz').classList.toggle('sh',bzN>0);if(d>0)$('bz-t').textContent=msg}}
+let bzT=0;
+function loading(d,msg){ldN=Math.max(0,ldN+d);$('ld').classList.toggle('on',ldN>0);if(msg){bzN=Math.max(0,bzN+d);$('bz').classList.toggle('sh',bzN>0);if(d>0)$('bz-t').textContent=msg;clearTimeout(bzT);if(bzN>0)bzT=setTimeout(()=>{ldN=0;bzN=0;$('ld').classList.remove('on');$('bz').classList.remove('sh');toast('This is taking long. Check your internet and try again.')},30000)}}
+addEventListener('unhandledrejection',()=>{ldN=0;bzN=0;$('ld').classList.remove('on');$('bz').classList.remove('sh')});
+const friendly=e=>/SLOW_DOWN/.test(e.message)?'Slow down a little. Try again in a few seconds.':e.message;
 (()=>{const M={createWish:'Posting your wish...',editWish:'Saving your wish...',saveProfile:'Saving your account...',saveGranter:'Saving...',signUp:'Creating your account...',signIn:'Logging you in...',deleteAccount:'Deleting your account...',addComment:'Posting your comment...',editComment:'Saving...',deleteComment:'Deleting...',upload:'Uploading...',releaseLock:'Unlocking your wish...',setDone:'Saving...',deleteWish:'Deleting your wish...'},skip=['ping','isOnline','subscribe','typing','unsub','user','markRead','unread','messages','comments','typingPing','typingNow','lastSeen'];
 Object.keys(W).forEach(k=>{let f=W[k];if(typeof f!=='function'||skip.includes(k))return;W[k]=async(...a)=>{loading(1,M[k]);try{return await f.apply(W,a)}finally{loading(-1,M[k])}}})})();
 addEventListener('offline',()=>toast('You are offline. Check your internet.'));
@@ -584,12 +587,13 @@ addEventListener('pointerdown',unlockAudio,{passive:true});addEventListener('tou
 function thud(){try{if(!AC||AC.state!=='running')return;let t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(190,t);o.frequency.exponentialRampToValueAtTime(52,t+.22);g.gain.setValueAtTime(1,t);g.gain.exponentialRampToValueAtTime(.001,t+.5);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.55);
  let n=AC.createBuffer(1,Math.floor(AC.sampleRate*.14),AC.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2.5);let s=AC.createBufferSource(),f=AC.createBiquadFilter(),g2=AC.createGain();s.buffer=n;f.type='lowpass';f.frequency.value=1500;g2.gain.value=.8;s.connect(f);f.connect(g2);g2.connect(AC.destination);s.start(t)}catch(e){}}
 function stampIn(e){let s=e&&e.querySelector&&e.querySelector('.stamp');if(!s)return;s.classList.remove('go');void s.offsetWidth;s.classList.add('go');setTimeout(()=>{thud();try{navigator.vibrate&&navigator.vibrate(40)}catch(x){}},230)}
-function stampHTML(w){let g=w.granter,id='sp'+String(w.id).replace(/\W/g,''),n=esc((g.name||'').toUpperCase().slice(0,16)),b=esc((g.business||'').slice(0,22)),pic=g.pic_url?`<image href="${esc(g.pic_url)}" x="41" y="26" width="38" height="38" clip-path="url(#${id}c)" preserveAspectRatio="xMidYMid slice"/>`:'';
- return `<div class="stamp"><svg viewBox="0 0 120 120"><defs><path id="${id}" d="M60,60 m-45,0 a45,45 0 1,1 90,0 a45,45 0 1,1 -90,0"/><clipPath id="${id}c"><circle cx="60" cy="45" r="19"/></clipPath><filter id="${id}f"><feTurbulence baseFrequency=".85" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.8"/></filter></defs><circle cx="60" cy="60" r="58" fill="rgba(255,255,255,.82)"/><g filter="url(#${id}f)" fill="none" stroke="#0000a0"><circle cx="60" cy="60" r="56" stroke-width="3"/><circle cx="60" cy="60" r="35" stroke-width="1.6"/><text fill="#0000a0" stroke="none" font-family="sans-serif" font-weight="800" font-size="9.5" letter-spacing="1.2"><textPath href="#${id}" startOffset="0">WIGRANTE ★ WISH FULFILLED ★ </textPath></text></g>${pic}<circle cx="60" cy="45" r="19" fill="none" stroke="#0000a0" stroke-width="1.6"/><text x="60" y="76" text-anchor="middle" fill="#0000a0" font-family="sans-serif" font-weight="800" font-size="7.5">${n}</text><text x="60" y="86" text-anchor="middle" fill="#0000a0" font-family="sans-serif" font-size="6">${b}</text></svg></div>`}
+function stampHTML(w){let g=w.granter,id='sp'+String(w.id).replace(/\W/g,''),n=esc((g.name||'').toUpperCase().slice(0,16)),b=esc((g.business||'').slice(0,24)),pic=g.pic_url?`<image href="${esc(g.pic_url)}" x="41" y="24" width="38" height="38" clip-path="url(#${id}c)" preserveAspectRatio="xMidYMid slice"/>`:'';
+ return `<div class="stamp"><svg viewBox="0 0 120 120"><defs><path id="${id}" d="M60,60 m-45,0 a45,45 0 1,1 90,0 a45,45 0 1,1 -90,0"/><clipPath id="${id}c"><circle cx="60" cy="43" r="19"/></clipPath><filter id="${id}f"><feTurbulence baseFrequency=".85" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.4"/></filter></defs><circle cx="60" cy="60" r="58" fill="rgba(255,255,255,.9)"/><g filter="url(#${id}f)" fill="none" stroke="#0000a0"><circle cx="60" cy="60" r="56" stroke-width="3"/><circle cx="60" cy="60" r="34" stroke-width="1.6"/></g><text fill="#0000a0" font-family="sans-serif" font-weight="800" font-size="10.5" letter-spacing="1"><textPath href="#${id}">WIGRANTE ★ WISH FULFILLED ★ </textPath></text>${pic}<circle cx="60" cy="43" r="19" fill="none" stroke="#0000a0" stroke-width="1.6"/><text x="60" y="76" text-anchor="middle" fill="#0000a0" font-family="sans-serif" font-weight="800" font-size="9" textLength="${Math.min(56,n.length*6)}" lengthAdjust="spacingAndGlyphs">${n}</text><text x="60" y="87" text-anchor="middle" fill="#0000a0" font-family="sans-serif" font-weight="600" font-size="7.5" textLength="${Math.min(44,b.length*4.6)}" lengthAdjust="spacingAndGlyphs">${b}</text></svg></div>`}
 
+let feedList=null,feedTop=0;
 let cmPoll=0,cmSig='',lastCT=0;
 const cmS=l=>l.length+':'+l.map(c=>(c.ed||'')+c.t).join('|');
-async function cmTick(){if(!cw||!$('cm').classList.contains('sh'))return;try{let l=(await W.comments(cw.w.id)).map(adaptC),s=cmS(l);if(s!==cmSig&&!ec){cmSig=s;rx[cw.w.id].cm=l;drawCm()}let tp=await W.typingNow(cw.w.id,'comment');$('cm-typing').textContent=tp?'Someone is typing a comment . . .':''}catch(e){}}
+async function cmTick(){if(document.hidden||!cw||!$('cm').classList.contains('sh'))return;try{let l=(await W.comments(cw.w.id)).map(adaptC),s=cmS(l);if(s!==cmSig&&!ec){cmSig=s;rx[cw.w.id].cm=l;drawCm()}let tp=await W.typingNow(cw.w.id,'comment');$('cm-typing').textContent=tp?'Someone is typing a comment . . .':''}catch(e){}}
 document.querySelectorAll('textarea,input[type=text],input[type=number]').forEach(e=>{e.setAttribute('autocorrect','off');e.setAttribute('spellcheck','false')});
 function eye(id,b){let i=$(id);i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'SHOW':'HIDE'}
 boot();
