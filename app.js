@@ -42,7 +42,7 @@ const W = {
     return W.myProfile();
   },
   async deleteAccount() { ok(await sb.rpc("delete_account")); await sb.auth.signOut(); },
-  ping() { W.user().then(u => u && sb.from("profiles").update({ last_seen: new Date().toISOString() }).eq("id", u.id)); },
+  ping() { const t = Date.now(); W.user().then(u => u && sb.from("profiles").update({ last_seen: new Date().toISOString() }).eq("id", u.id)).then(r => { W.lat = Date.now() - t; W.bad = r && r.error ? (W.bad || 0) + 1 : 0; }).catch(() => { W.bad = (W.bad || 0) + 1; }); },
   isOnline(p) { return !!p && !!p.last_seen && Date.now() - new Date(p.last_seen).getTime() < 120000; },
 
   /* ---------- WISHES ---------- */
@@ -113,6 +113,9 @@ const W = {
   async myReport(wishId) { const u = await W.user(); return ok(await sb.from("reports").select("wish_id").eq("wish_id", wishId).eq("reporter_id", u.id)).length > 0; },
   async unreport(wishId) { const u = await W.user(); ok(await sb.from("reports").delete().eq("wish_id", wishId).eq("reporter_id", u.id)); },
 
+  async lockCount() { const u = await W.user(); const r = await sb.from("lock_log").select("wish_id", { count: "exact", head: true }).eq("user_id", u.id); return r.count || 0; },
+  async freeLock(id) { return ok(await sb.rpc("free_lock", { p_wish: id })); },
+
   /* ---------- LIKES / SAVES / COMMENTS ---------- */
   async likesFor(ids) { return ok(await sb.from("likes").select("wish_id,user_id").in("wish_id", ids)); },
   async toggleLike(wishId, liked) {
@@ -146,7 +149,7 @@ const urlCache=new WeakMap();
 const blobUrl=f=>{if(f.url)return f.url;let u=urlCache.get(f);if(!u){u=URL.createObjectURL(f);urlCache.set(f,u)}return u};
 const pauseAll=except=>{document.querySelectorAll('video,audio').forEach(v=>{if(v!==except&&!v.paused){try{v.pause()}catch{}}})};
 const playSafe=el=>{if(!el)return;try{let p=el.play();if(p&&p.catch)p.catch(()=>{})}catch{}};
-const go=n=>{let target=$('s'+n);if(!target)return;if(n!=6){let s6=$('s6');if(s6&&s6.classList.contains('on')&&!s6.classList.contains('wp')&&!s6.classList.contains('search-results-view')&&feedList)feedTop=fd.scrollTop}S().forEach(s=>s.classList.toggle('on',s===target));if(n!=6){bu.forEach(rv);bu=[]}if(n==9)renderRank();if(n==5){drawSv();paintBadges();checkNotifs();let tp=$('tp');if(tp)tp.scrollLeft=tabi*tp.clientWidth}scrollTo(0,0)};
+const go=n=>{let target=$('s'+n);if(!target)return;setTimeout(()=>showTip(n),700);if(n!=6){let s6=$('s6');if(s6&&s6.classList.contains('on')&&!s6.classList.contains('wp')&&!s6.classList.contains('search-results-view')&&feedList)feedTop=fd.scrollTop}S().forEach(s=>s.classList.toggle('on',s===target));if(n!=6){bu.forEach(rv);bu=[]}if(n==9)renderRank();if(n==5){drawSv();paintBadges();checkNotifs();let tp=$('tp');if(tp)tp.scrollLeft=tabi*tp.clientWidth}scrollTo(0,0)};
 let wc={},db,acc,pic="",ed=0,pw,ew=0,ws=[],rx={},vo=0,cw,sup=1,ec=0,tabi=0,bgs=[],bu=[],icb,wcur=null,goToFeedAfterLoad=false,cmMediaList=[],chMediaList=[],searchTimeout;
 
 const ask=(msg,typ,cb,lbl)=>{$('mm').textContent=msg;$('mi').style.display=typ?'block':'none';$('mi').value='';$('my').disabled=!!typ;$('my').textContent=lbl||'Delete';icb=cb;$('md').classList.add('sh');if(typ)$('mi').focus()},mx=()=>$('md').classList.remove('sh'),toast=m=>{let x=$('tt');x.textContent=m;x.classList.remove('go');void x.offsetWidth;x.classList.add('go')};
@@ -168,7 +171,7 @@ const ewish=id=>{let w=ws.find(x=>x.id==id);if(!w)return;ew=id;$('txt').value=w.
 const dwish=id=>ask("Delete this wish?",0,async()=>{try{await W.deleteWish(id);ws=ws.filter(x=>x.id!=id);delete rx[id];draw()}catch(e){alert(e.message)}});
 const mk=()=>({id:ew||Date.now(),title:t.value.trim(),text:$('txt').value.trim(),files:[...$('main-pv').children].map(d=>d.f)});
 const clr=()=>{$('txt').value='';t.value='';$('main-pv').innerHTML=''};
-const fin=async()=>{let w=pw,id=ew;pw=null;ew=0;try{if(id)await W.editWish(id,{title:w.title,body:w.text,keep:w.files.filter(f=>f.url),files:w.files.filter(f=>!f.url)});else await W.createWish({title:w.title,body:w.text,files:w.files});await loadMine();clr();go(5);toast(id?'Wish updated.':'Your wish is posted! Granters can now find it.')}catch(e){pw=w;ew=id;if(e.limit)ask("You have used all your free wishes. Pay 2$ once to add 20 more wishes. Pay now?",0,()=>payFor('wish_pack',{},async()=>{await fin()}),'Pay');else alert(e.daily?'You can post only 3 wishes a day. Come back tomorrow.':e.message)}};
+const fin=async()=>{let w=pw,id=ew;pw=null;ew=0;try{if(id)await W.editWish(id,{title:w.title,body:w.text,keep:w.files.filter(f=>f.url),files:w.files.filter(f=>!f.url)});else await W.createWish({title:w.title,body:w.text,files:w.files});await loadMine();clr();go(5);toast(id?'Wish updated.':'Your wish is posted! Granters can now find it.')}catch(e){pw=w;ew=id;if(e.limit)ask("You have used all your free wishes. Pay "+PRICE_TXT+" once to add 20 more wishes. Pay now?",0,()=>payFor('wish_pack',{},async()=>{await fin()}),'Pay');else alert(e.daily?'You can post only 3 wishes a day. Come back tomorrow.':e.message)}};
 const tabTo=k=>{tabi=k;let tp=$('tp');if(tp)tp.scrollTo({left:k*tp.clientWidth,behavior:'smooth'})};
 $('tp').onscroll=()=>{let p=$('tp');if(!p||!p.clientWidth)return;tabi=Math.round(p.scrollLeft/p.clientWidth);document.querySelectorAll('.tab').forEach((x,i)=>x.classList.toggle('cur',i==tabi))};
 const sv=()=>rx.saved||(rx.saved={id:'saved',ids:[]}),bt=()=>rx.bought||(rx.bought={id:'bought',ids:[]}),svL=()=>[...sv().ids].reverse().map(id=>wc[id]).filter(Boolean);
@@ -236,7 +239,7 @@ fd.onclick=e=>{
   if(!a){let m=e.target.closest('.mi');if(m)vopen(p.w.files,p.w.files.indexOf(m.f));return}
   let k=a.dataset.a,r=rx[p.w.id];if(!r)return;
   if(k=='lk'){let was=r.lk.some(meL);r.lk=was?r.lk.filter(x=>!meL(x)):[...r.lk,acc.uid];upd(p);W.toggleLike(p.w.id,was).catch(()=>toast('Could not save like'))}
-  else if(k=='cm'){cw=p;r.cm.some(meC)?openCm():(p.w.owner&&p.w.owner.uid===acc.uid?(sup=1,openCm()):$('sp').classList.add('sh'))}
+  else if(k=='cm'){cw=p;openCm()}
   else if(k=='sv')tgS(p.w.id);
   else if(k=='call'){callWish(p.w)}
   else if(k=='mr'){let o=p.w.owner||acc;$('m-name').textContent=o.name;$('m-age').textContent=o.age;$('m-gen').textContent=o.gender;$('m-cty').textContent=o.country;$('ms').classList.add('sh')}
@@ -245,35 +248,21 @@ fd.onclick=e=>{
 
 const openWish=id=>{let w=(ws||[]).find(x=>x.id==id);if(!w)return;searchReturnToScroll=false;wcur=w;let s6=$('s6');if(s6)s6.classList.add('wp');let wt=$('wt6');if(wt)wt.textContent=w.title;rx[w.id]=rx[w.id]||{id:w.id,lk:[],cm:[]};buildFeed([w]);renderBgs();go(6);fd.scrollTop=0};
 function renderBgs(){bu.forEach(rv);bu=[];let r=wcur?rx[wcur.id]:null,f=document.createDocumentFragment();bgs.forEach(b=>{let c=document.createElement('div'),own=!b.price||bt().ids.includes(b.id),on=!!r&&r.bg==b.id;c.className='bc'+(on?' on':'');c.dataset.id=b.id;c.innerHTML='<div class="bt"></div><div class="bn"></div><div class="bp"></div>';let m=document.createElement('div');m.style.width='100%';m.style.height='100%';m.style.background=b.css||'#fff';c.firstChild.append(m);c.querySelector('.bn').textContent=b.name;c.querySelector('.bp').textContent=on?'APPLIED':!b.price?'FREE':own?'OWNED':'$'+b.price.toFixed(2);f.append(c)});$('br').replaceChildren(f)}
-const useBg=id=>{if(!wcur)return;let bb=bgs.find(x=>x.id==id);if(bb&&bb.price&&!bt().ids.includes(id))return ask("Get the Blue background for 2$? You pay once and can use it on all your wishes, forever.",0,()=>payFor('background',{background:'blue'},()=>{bt().ids.push('bg-blue');renderBgs();useBg(id)}),'Pay');let r=rx[wcur.id];if(!r)return;r.bg=r.bg==id?null:id;W.setBackground(wcur.id,r.bg==='bg-blue'?'blue':'white').catch(()=>{});let el=fd.querySelector('.wi');if(el)setBg(el);renderBgs()};
+const useBg=id=>{if(!wcur)return;let bb=bgs.find(x=>x.id==id);if(bb&&bb.price&&!bt().ids.includes(id))return ask("Get the Blue background for "+PRICE_TXT+"? You pay once and can use it on all your wishes, forever.",0,()=>payFor('background',{background:'blue'},()=>{bt().ids.push('bg-blue');renderBgs();useBg(id)}),'Pay');let r=rx[wcur.id];if(!r)return;r.bg=r.bg==id?null:id;W.setBackground(wcur.id,r.bg==='bg-blue'?'blue':'white').catch(()=>{});let el=fd.querySelector('.wi');if(el)setBg(el);renderBgs()};
 $('br').onclick=e=>{let c=e.target.closest('.bc');if(!c)return;let b=bgs.find(x=>x.id==c.dataset.id);if(!b)return;useBg(b.id)};
 
-const grow=()=>{if(window.CSS&&CSS.supports&&CSS.supports('field-sizing','content'))return;let c=$('ci');c.style.height='auto';c.style.height=Math.min(c.scrollHeight,110)+'px'};
+const grow=()=>{};
 function cmMediaHTML(list,idx){if(!list||!list.length)return'';return'<div class="cm-media">'+list.map((m,mi)=>{let v=m.type==='video',a=m.type==='audio';return`<div class="mm ${v||a?'v':''}" data-mi="${mi}" data-i="${idx}">${v?`<video src="${m.url}" playsinline preload="metadata"></video>`:a?`<div style="width:100%;height:100%;display:flex;justify-content:center;align-items:center;color:#fff;font-size:1.1rem">♪</div>`:`<img src="${m.url}">`}</div>`}).join('')+'</div>'}
-const drawCm=()=>{let r=rx[cw.w.id];if(!r)return;let mine=r.cm.find(meC),f=document.createDocumentFragment();[...r.cm].sort((a,b)=>meC(b)-meC(a)||(b.ts||0)-(a.ts||0)).forEach((c,idx)=>{let m=meC(c),o=m?acc:{name:c.n,pic:c.p},d=document.createElement('div');d.className='ci'+(m?' me':'');d.innerHTML='<div class="av2"></div><div class="cc"><p><b></b> <span></span></p><small class="dt"></small></div>';av(d.firstChild,o);d.querySelector('b').textContent=o.name+(cw.w.owner&&cw.w.owner.uid===c.u?' (wisher) :':(c.s?' supports :':" doesn't support :"));d.querySelector('span').textContent=c.t;d.querySelector('.dt').textContent=c.ts?dt(c.ts)+(c.ed?' · edited '+dt(c.ed):''):'';if(c.media&&c.media.length)d.querySelector('.cc').insertAdjacentHTML('beforeend',cmMediaHTML(c.media,idx));if(m){let a=document.createElement('div');a.className='ca';a.innerHTML=`<b onclick="edCm()">${ec?'Cancel':'Edit'}</b><b class="d" onclick="delCm()">Delete</b>`;d.querySelector('.cc').append(a)}f.append(d)});$('cl').replaceChildren(f);if(!r.cm.length)$('cl').innerHTML='<div class="em">No comments yet.</div>';$('cb').hidden=!!mine&&!ec;$('cl').scrollTop=0};
-$('cl').onclick=e=>{let mm=e.target.closest('.mm');if(!mm)return;let idx=+mm.dataset.i,mi=+mm.dataset.mi;let r=rx[cw.w.id];if(!r)return;let sorted=[...r.cm].sort((a,b)=>meC(b)-meC(a)||(b.ts||0)-(a.ts||0));let c=sorted[idx];if(!c||!c.media)return;openMedia(c.media,mi)};
+const cmSorted=()=>[...rx[cw.w.id].cm].sort((a,b)=>(b.ts||0)-(a.ts||0));
+const drawCm=()=>{let r=rx[cw.w.id];if(!r)return;let f=document.createDocumentFragment();cmSorted().forEach((c,idx)=>{let m=meC(c),o=m?acc:{name:c.n,pic:c.p},d=document.createElement('div');d.className='ci'+(m?' me':'');d.innerHTML='<div class="av2"></div><div class="cc"><p><b></b> <span></span></p><small class="dt"></small></div>';av(d.firstChild,o);d.querySelector('b').textContent=(o.name||'')+(cw.w.owner&&cw.w.owner.uid===c.u?' (wisher) :':' :');d.querySelector('span').textContent=c.t;d.querySelector('.dt').textContent=c.ts?dt(c.ts)+(c.ed?' · edited '+dt(c.ed):''):'';if(c.media&&c.media.length)d.querySelector('.cc').insertAdjacentHTML('beforeend',cmMediaHTML(c.media,idx));if(m){let a=document.createElement('div');a.className='ca';a.innerHTML=`<b onclick="edCm('${c.id}')">${ec===c.id?'Cancel':'Edit'}</b><b class="d" onclick="delCm('${c.id}')">Delete</b>`;d.querySelector('.cc').append(a)}f.append(d)});$('cl').replaceChildren(f);if(!r.cm.length)$('cl').innerHTML='<div class="em">No comments yet. Be the first to write one.</div>';$('cb').hidden=false};
+$('cl').onclick=e=>{let mm=e.target.closest('.mm');if(!mm)return;let c=cmSorted()[+mm.dataset.i];if(!c||!c.media)return;openMedia(c.media,+mm.dataset.mi)};
 const openCm=async()=>{$('sp').classList.remove('sh');ec=0;cmMediaList=[];$('cpv').innerHTML='';$('cpv').classList.remove('sh');$('pt').textContent=cw.w.title;try{rx[cw.w.id].cm=(await W.comments(cw.w.id)).map(adaptC)}catch(e){}drawCm();$('cm').classList.add('sh');cmSig=cmS(rx[cw.w.id].cm);clearInterval(cmPoll);cmPoll=setInterval(cmTick,3000)};
-const cmx=()=>{clearInterval(cmPoll);ec=0;$('ci').value='';$('ci').placeholder='Comment';grow();$('ci').blur();cmMediaList=[];$('cpv').innerHTML='';$('cpv').classList.remove('sh');$('cm').classList.remove('sh');upd(cw)};
-const edCm=()=>{
-  ec=!ec;
-  let comment = rx[cw.w.id].cm.find(meC);
-  if(ec && comment) {
-    $('ci').value = comment.t;
-    cmMediaList = [...(comment.media || [])];
-    let pv=$('cpv');
-    pv.innerHTML=cmMediaList.map((m,mi)=>m.type==='video'?`<div class="pv"><video src="${m.url}" muted style="width:100%;height:100%;object-fit:cover"></video><button onclick="rmCmMedia(${mi})">x</button></div>`:m.type==='audio'?`<div class="pv"><div style="width:100%;height:100%;display:flex;justify-content:center;align-items:center;background:#0000a0;color:#fff;font-size:.7rem">♪</div><button onclick="rmCmMedia(${mi})">x</button></div>`:`<div class="pv"><img src="${m.url}" style="width:100%;height:100%;object-fit:cover"><button onclick="rmCmMedia(${mi})">x</button></div>`).join('');
-    if(cmMediaList.length) pv.classList.add('sh'); else pv.classList.remove('sh');
-  } else {
-    $('ci').value = '';
-    cmMediaList = [];
-    $('cpv').innerHTML='';
-    $('cpv').classList.remove('sh');
-  }
-  $('ci').placeholder=ec?'Edit comment':'Comment';
-  grow();drawCm();if(ec)$('ci').focus();
-};
-const delCm=()=>ask("Delete your comment?",0,async()=>{let r=rx[cw.w.id];if(!r)return;let m=r.cm.find(meC);if(!m)return;try{await W.deleteComment(m.id)}catch(e){return alert(e.message)}r.cm=r.cm.filter(c=>!meC(c));cmx()});
-let sending=0;const send=async()=>{if(sending)return;sending=1;try{await send0()}finally{sending=0}};const send0=async()=>{let v=$('ci').value.trim();if(!v&&!cmMediaList.length)return;let r=rx[cw.w.id];if(!r)return;let m=r.cm.find(meC);try{let media=[];for(const x of cmMediaList)media.push(x.url.startsWith('data:')?await W.upload(await (await fetch(x.url)).blob(),acc.uid):x);if(m){if(!ec)return;await W.editComment(m.id,{body:v,media})}else await W.addComment(cw.w.id,{supports:!!sup,body:v,media});r.cm=(await W.comments(cw.w.id)).map(adaptC)}catch(e){return alert(friendly(e))}ec=0;cmMediaList=[];$('cpv').innerHTML='';$('cpv').classList.remove('sh');$('ci').value='';$('ci').placeholder='Comment';grow();drawCm()};
+const cmx=()=>{clearInterval(cmPoll);ec=0;$('ci').value='';$('ci').placeholder='Write a comment';$('ci').blur();cmMediaList=[];$('cpv').innerHTML='';$('cpv').classList.remove('sh');$('cm').classList.remove('sh');upd(cw)};
+const pvCm=()=>{let pv=$('cpv');pv.innerHTML=cmMediaList.map((m,i)=>m.type==='video'?`<div class="pv"><video src="${m.url}" muted style="width:100%;height:100%;object-fit:cover"></video><button onclick="rmCmMedia(${i})">x</button></div>`:`<div class="pv"><img src="${m.url}" style="width:100%;height:100%;object-fit:cover"><button onclick="rmCmMedia(${i})">x</button></div>`).join('');pv.classList.toggle('sh',cmMediaList.length>0)};
+const edCm=id=>{if(ec===id){ec=0;$('ci').value='';cmMediaList=[];pvCm()}else{let c=rx[cw.w.id].cm.find(x=>x.id===id);if(!c||!meC(c))return;ec=id;$('ci').value=c.t;cmMediaList=[...(c.media||[])];pvCm()}$('ci').placeholder=ec?'Edit your comment':'Write a comment';drawCm();if(ec)$('ci').focus()};
+const delCm=id=>ask("Delete this comment?",0,async()=>{let r=rx[cw.w.id],c=r&&r.cm.find(x=>x.id===id);if(!c||!meC(c))return;try{await W.deleteComment(id)}catch(e){return alert(e.message)}r.cm=r.cm.filter(x=>x.id!==id);if(ec===id){ec=0;$('ci').value='';cmMediaList=[];pvCm()}drawCm();upd(cw)});
+let sending=0;const send=async()=>{if(sending)return;sending=1;try{await send0()}finally{sending=0}};
+const send0=async()=>{let v=$('ci').value.trim();if(!v&&!cmMediaList.length)return;let r=rx[cw.w.id];if(!r)return;try{let media=[];for(const x of cmMediaList)media.push(x.url.startsWith('data:')?await W.upload(await (await fetch(x.url)).blob(),acc.uid):x);if(ec)await W.editComment(ec,{body:v,media});else await W.addComment(cw.w.id,{supports:true,body:v,media});r.cm=(await W.comments(cw.w.id)).map(adaptC)}catch(e){return alert(friendly(e))}ec=0;cmMediaList=[];pvCm();$('ci').value='';$('ci').placeholder='Write a comment';drawCm();upd(cw);cmSig=cmS(r.cm)};
 $('file-cm').onchange=e=>{
   let files=photoVideoFiles(e.target.files); e.target.value='';
   if(!files.length) return;
@@ -488,7 +477,7 @@ async function callWish(w){try{
   if(w.granter_id===acc.uid)return openChat(w,'granter');
   if(g&&g.frozen_until&&new Date(g.frozen_until)>new Date())return toast('Your account is frozen because of repeated reports of scam or fraud. ⚠️ You can lock wishes again when the freeze ends.');
   if(w.granter_id)return toast('Sorry, this wish has a Granter. Please check another wish.');
-  pendingW=w;if(!g){resetG();go(11)}else go(12)
+  pendingW=w;if(!g){resetG();go(11)}else await startLock(w)
 }catch(e){alert(e.message)}}
 async function openChat(w,role){try{
   if(chPoll){clearInterval(chPoll);chPoll=0}if(curChat&&curChat.ch)W.unsub(curChat.ch);
@@ -500,14 +489,14 @@ async function openChat(w,role){try{
   $('ch-txt').disabled=false;$('ch-txt').placeholder=role==='wisher'?'Chat with granter . . .':'Chat with wisher . . .';chMediaList=[];pvChat();
   go(8);drawChat();if(search&&!ms.length)$('ch-list').innerHTML='<div class="em">Waiting for a granter.<br>When someone locks your wish, you will chat here.<br>You can write to them now.</div>';
   if(!search)W.markRead(w.id);
-  curChat.ch=W.subscribe(w.id,()=>chTick(),()=>{});chPoll=setInterval(chTick,2500)
+  curChat.ch=W.subscribe(w.id,()=>chTick(),()=>{});chPoll=setInterval(chTick,3000)
 }catch(e){alert(e.message)}}
 const chSig=ms=>ms.length+':'+ms.map(m=>(m.edited_at||'')+(m.read_at||'')).join('|');
 async function chTick(){let c=curChat;if(document.hidden||!c)return;try{
   if(c.search){let g=await W.wishGranter(c.w.id);if(g){c.w.granter_id=g;return openChat(c.w,'wisher')}}
   let ms=await W.messages(c.w.id),s=chSig(ms);if(c!==curChat)return;if(s!==c.sig){c.sig=s;c.msgs=ms;drawChat();if(!c.search)W.markRead(c.w.id)}
-  let tp=await W.typingNow(c.w.id,'chat'),ls=c.oid?await W.lastSeen(c.oid):null;if(c!==curChat)return;
-  $('ch-typing').innerHTML=tp?'Typing . . .':(ls&&Date.now()-Date.parse(ls)<75000?'<span style="color:#22c55e">● Live</span>':'')}catch(e){}}
+  c.n=(c.n||0)+1;if(c.n%4===1&&c.oid){let ls=await W.lastSeen(c.oid);c.live=!!(ls&&Date.now()-Date.parse(ls)<75000)}let tp=c.live?await W.typingNow(c.w.id,'chat'):false;if(c!==curChat)return;
+  $('ch-typing').innerHTML=tp?'Typing . . .':(c.live?'<span style="color:#22c55e">● Live</span>':'')}catch(e){}}
 function chatMore(){let o=curChat&&curChat.other;if(!o||!o.name)return;$('m-name').textContent=o.name||'';$('m-age').textContent=o.age||'';$('m-gen').textContent=o.gender||'';$('m-cty').textContent=o.country||'';$('ms').classList.add('sh')}
 function backFromChat(){if(curChat&&curChat.role==='granter'){$('gb').classList.add('sh');return}leaveChat()}
 function leaveChat(){if(chPoll){clearInterval(chPoll);chPoll=0}if(curChat&&curChat.ch)W.unsub(curChat.ch);curChat=null;go(6);if(wcur)setTimeout(()=>{let el=[...fd.children].find(x=>x.w&&x.w.id==wcur.id);if(el)fd.scrollTop=el.offsetTop},50)}
@@ -526,8 +515,8 @@ async function renderRank(){let box=$('se-default-area');try{let rows=await W.ra
 function rankMore(id){let r=RK[id];if(!r)return;$('m-name').textContent=r.name;$('m-age').textContent=r.age;$('m-gen').textContent=r.gender;$('m-cty').textContent=r.country;$('ms').classList.add('sh')}
 async function showPos(){try{let g=await W.myGranter();if(!g)return toast('Create a granter account first to see your position');let r=await W.myRank(acc.uid);$('pos-overlay').querySelector('.pos-num').textContent=r?r.position:'-';$('pos-overlay').classList.add('sh')}catch(e){}}
 /* === GRANTER ACCOUNT + PAYMENTS === */
-const PRICE_KES=260; // $2
-$('pk').textContent=PRICE_KES;
+const PRICE_KES=52,PRICE_TXT='0.40$',FREE_LOCKS=3;
+$('pk').textContent=PRICE_KES;document.querySelectorAll('.ptxt').forEach(e=>e.textContent=PRICE_TXT);
 let gAcc=null,gEdit=0,gpic=null,pendingW=null;
 async function shrink(f,mx){try{let b=await createImageBitmap(f),k=Math.min(1,(mx||512)/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',.85))}catch(e){return f}}
 $('file-gpic').onchange=async e=>{let f=e.target.files[0];e.target.value='';if(!f)return;gpic=await shrink(f);let im=$('g-pic');im.src=URL.createObjectURL(gpic);im.style.display='block'};
@@ -536,10 +525,10 @@ function fillG(){let g=gAcc||{};$('g-name').value=g.name||'';$('g-country').valu
 function gBack(){gEdit?go(8):go(6)}
 function gbYes(){$('gb').classList.remove('sh');gEdit=1;fillG();go(11)}
 function gbNo(){$('gb').classList.remove('sh');leaveChat()}
-async function saveGranter(){let v=k=>$(k).value.trim(),a={name:v('g-name'),country:v('g-country'),age:v('g-age'),gender:$('g-gender').value,business:v('g-business'),pic_url:gAcc&&gAcc.pic_url};if(!a.name||!a.country||!a.age||!a.gender||!a.business)return alert('Please fill in all fields.');if(!gpic&&!a.pic_url)return alert('Please upload a profile picture.');try{gAcc=await W.saveGranter(a,gpic);gpic=null;if(gEdit){gEdit=0;go(8)}else go(12)}catch(e){alert(e.message)}}
+async function saveGranter(){let v=k=>$(k).value.trim(),a={name:v('g-name'),country:v('g-country'),age:v('g-age'),gender:$('g-gender').value,business:v('g-business'),pic_url:gAcc&&gAcc.pic_url};if(!a.name||!a.country||!a.age||!a.gender||!a.business)return alert('Please fill in all fields.');if(!gpic&&!a.pic_url)return alert('Please upload a profile picture.');try{gAcc=await W.saveGranter(a,gpic);gpic=null;if(gEdit){gEdit=0;go(8)}else{if(pendingW)await startLock(pendingW);else go(6)}}catch(e){alert(e.message)}}
 const delG=()=>ask('This permanently deletes your granter account. Type DELETE to confirm.',1,async()=>{try{await W.deleteGranter()}catch(e){return alert(e.message)}gAcc=null;gEdit=0;leaveChat();toast('Granter account deleted')},'Delete');
-function payBusy(x){let b=$('pay-btn');b.style.opacity=x?.6:1;b.style.pointerEvents=x?'none':'';b.textContent=x?'Processing...':'2$'}
-async function payFor(kind,extra,done){try{let u=await W.user();if(!window.PaystackPop)return alert('Payment could not load. Check your internet and try again.');let ref='wg-'+kind+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);payBusy(1);PaystackPop.setup({key:W.PAYSTACK_PUBLIC_KEY,email:u.email||('wg-'+u.id.slice(0,8)+'@wigrante.app'),amount:PRICE_KES*100,currency:'KES',ref,metadata:{uid:u.id,kind,...extra},callback:function(r){setPend({ref:r.reference,kind,wish_id:extra.wish_id,background:extra.background});confirmPay(r.reference,done)},onClose:function(){payBusy(0)}}).openIframe()}catch(e){payBusy(0);alert(e.message)}}
+function payBusy(x){let b=$('pay-btn');b.style.opacity=x?.6:1;b.style.pointerEvents=x?'none':'';b.textContent=x?'Processing...':PRICE_TXT}
+async function payFor(kind,extra,done){try{let u=await W.user();if(!(await loadPaystack()))return alert('Payment could not load. Check your internet and try again.');let ref='wg-'+kind+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);payBusy(1);PaystackPop.setup({key:W.PAYSTACK_PUBLIC_KEY,email:u.email||('wg-'+u.id.slice(0,8)+'@wigrante.app'),amount:PRICE_KES*100,currency:'KES',ref,metadata:{uid:u.id,kind,...extra},callback:function(r){setPend({ref:r.reference,kind,wish_id:extra.wish_id,background:extra.background});confirmPay(r.reference,done)},onClose:function(){payBusy(0)}}).openIframe()}catch(e){payBusy(0);alert(e.message)}}
 const getPend=()=>{try{return JSON.parse(localStorage.getItem('wgPending')||'null')}catch(e){return null}};
 const setPend=p=>{try{p?localStorage.setItem('wgPending',JSON.stringify(p)):localStorage.removeItem('wgPending')}catch(e){}};
 async function confirmPay(ref,done){loading(1,'Confirming your payment...');let err='';try{for(let i=0;i<4;i++){try{let r=await W.sb.functions.invoke('paystack',{body:{reference:ref}});if(r.error)throw r.error;let d=r.data;if(!d||!d.ok)throw new Error((d&&d.error)||'not confirmed');setPend(null);if(done)await done(d);return true}catch(e){err=e.message||String(e);if(/not successful/i.test(err))break;if(i<3)await new Promise(s=>setTimeout(s,2500))}}
@@ -573,10 +562,10 @@ async function checkNotifs(){if(nSkip){nSkip=0;return}try{
 let ldN=0,bzN=0;
 let bzT=0;
 function loading(d,msg){ldN=Math.max(0,ldN+d);$('ld').classList.toggle('on',ldN>0);if(msg){bzN=Math.max(0,bzN+d);$('bz').classList.toggle('sh',bzN>0);if(d>0)$('bz-t').textContent=msg;clearTimeout(bzT);if(bzN>0)bzT=setTimeout(()=>{ldN=0;bzN=0;$('ld').classList.remove('on');$('bz').classList.remove('sh');toast('This is taking long. Check your internet and try again.')},30000)}}
-addEventListener('unhandledrejection',()=>{ldN=0;bzN=0;$('ld').classList.remove('on');$('bz').classList.remove('sh')});
+addEventListener('unhandledrejection',e=>{reportErr((e.reason&&e.reason.message)||e.reason);ldN=0;bzN=0;$('ld').classList.remove('on');$('bz').classList.remove('sh')});
 const friendly=e=>/SLOW_DOWN/.test(e.message)?'Slow down a little. Try again in a few seconds.':e.message;
-(()=>{const M={createWish:'Posting your wish...',editWish:'Saving your wish...',saveProfile:'Saving your account...',saveGranter:'Saving...',signUp:'Creating your account...',signIn:'Logging you in...',deleteAccount:'Deleting your account...',addComment:'Posting your comment...',editComment:'Saving...',deleteComment:'Deleting...',upload:'Uploading...',releaseLock:'Unlocking your wish...',setDone:'Saving...',deleteWish:'Deleting your wish...'},skip=['ping','isOnline','subscribe','typing','unsub','user','markRead','unread','messages','comments','typingPing','typingNow','lastSeen'];
-Object.keys(W).forEach(k=>{let f=W[k];if(typeof f!=='function'||skip.includes(k))return;W[k]=async(...a)=>{loading(1,M[k]);try{return await f.apply(W,a)}finally{loading(-1,M[k])}}})})();
+(()=>{const M={createWish:'Posting your wish...',editWish:'Saving your wish...',saveProfile:'Saving your account...',saveGranter:'Saving...',signUp:'Creating your account...',signIn:'Logging you in...',deleteAccount:'Deleting your account...',addComment:'Posting your comment...',editComment:'Saving...',deleteComment:'Deleting...',upload:'Uploading...',releaseLock:'Unlocking your wish...',setDone:'Saving...',deleteWish:'Deleting your wish...'},READ=['feed','myWishes','search','messages','comments','commentsFor','likesFor','mySaves','notifs','ranking','myProfile','myGranter','granterInfo','profileInfo','wishGranter','unlockable','fulfilled','pointCount','grantersFor','ownedBgs','lockCount','myReport'],skip=['ping','isOnline','subscribe','typing','unsub','user','markRead','unread','messages','comments','typingPing','typingNow','lastSeen'];
+Object.keys(W).forEach(k=>{let f=W[k];if(typeof f!=='function'||skip.includes(k))return;W[k]=async(...a)=>{loading(1,M[k]);try{for(let t=0;;t++){try{return await f.apply(W,a)}catch(e){if(READ.includes(k)&&t<2&&/fetch|network|load failed|timeout/i.test(e.message||'')){await new Promise(s=>setTimeout(s,700*(t+1)));continue}throw e}}}finally{loading(-1,M[k])}}})})();
 addEventListener('offline',()=>toast('You are offline. Check your internet.'));
 async function doLogin(){try{let em=$('li-em').value.trim().toLowerCase(),p=$('li-pw').value;if(!em||!p)return alert('Enter your email and password.');await W.signIn(em,p);if(!(await W.myProfile())){toast('No wishing account yet. Tap Make a wish to create one.');return go(1)}await boot()}catch(e){alert(e.message)}}
 function forgotPw(){alert('Message us on Instagram @wigrante with the email you signed up with, and we will reset your password for you.');window.open('https://www.instagram.com/wigrante','_blank')}
@@ -588,12 +577,24 @@ function thud(){try{if(!AC||AC.state!=='running')return;let t=AC.currentTime,o=A
  let n=AC.createBuffer(1,Math.floor(AC.sampleRate*.14),AC.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2.5);let s=AC.createBufferSource(),f=AC.createBiquadFilter(),g2=AC.createGain();s.buffer=n;f.type='lowpass';f.frequency.value=1500;g2.gain.value=.8;s.connect(f);f.connect(g2);g2.connect(AC.destination);s.start(t)}catch(e){}}
 function stampIn(e){let s=e&&e.querySelector&&e.querySelector('.stamp');if(!s)return;s.classList.remove('go');void s.offsetWidth;s.classList.add('go');setTimeout(()=>{thud();try{navigator.vibrate&&navigator.vibrate(40)}catch(x){}},230)}
 function stampHTML(w){let g=w.granter,id='sp'+String(w.id).replace(/\W/g,''),n=esc((g.name||'').toUpperCase().slice(0,16)),b=esc((g.business||'').slice(0,24)),pic=g.pic_url?`<image href="${esc(g.pic_url)}" x="41" y="24" width="38" height="38" clip-path="url(#${id}c)" preserveAspectRatio="xMidYMid slice"/>`:'';
- return `<div class="stamp"><svg viewBox="0 0 120 120"><defs><path id="${id}" d="M60,60 m-45,0 a45,45 0 1,1 90,0 a45,45 0 1,1 -90,0"/><clipPath id="${id}c"><circle cx="60" cy="43" r="19"/></clipPath><filter id="${id}f"><feTurbulence baseFrequency=".85" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.4"/></filter></defs><circle cx="60" cy="60" r="58" fill="rgba(255,255,255,.9)"/><g filter="url(#${id}f)" fill="none" stroke="#0000a0"><circle cx="60" cy="60" r="56" stroke-width="3"/><circle cx="60" cy="60" r="34" stroke-width="1.6"/></g><text fill="#0000a0" font-family="sans-serif" font-weight="800" font-size="10.5" letter-spacing="1"><textPath href="#${id}">WIGRANTE ★ WISH FULFILLED ★ </textPath></text>${pic}<circle cx="60" cy="43" r="19" fill="none" stroke="#0000a0" stroke-width="1.6"/><text x="60" y="76" text-anchor="middle" fill="#0000a0" font-family="sans-serif" font-weight="800" font-size="9" textLength="${Math.min(56,n.length*6)}" lengthAdjust="spacingAndGlyphs">${n}</text><text x="60" y="87" text-anchor="middle" fill="#0000a0" font-family="sans-serif" font-weight="600" font-size="7.5" textLength="${Math.min(44,b.length*4.6)}" lengthAdjust="spacingAndGlyphs">${b}</text></svg></div>`}
+ return `<div class="stamp"><svg viewBox="0 0 120 120"><defs><path id="${id}" d="M60,60 m-45,0 a45,45 0 1,1 90,0 a45,45 0 1,1 -90,0"/><clipPath id="${id}c"><circle cx="60" cy="43" r="19"/></clipPath></defs><circle cx="60" cy="60" r="58" fill="rgba(255,255,255,.9)"/><g fill="none" stroke="#0000a0"><circle cx="60" cy="60" r="56" stroke-width="3"/><circle cx="60" cy="60" r="34" stroke-width="1.6"/></g><text fill="#0000a0" font-family="sans-serif" font-weight="800" font-size="10.5" letter-spacing="1"><textPath href="#${id}">WIGRANTE ★ WISH FULFILLED ★ </textPath></text>${pic}<circle cx="60" cy="43" r="19" fill="none" stroke="#0000a0" stroke-width="1.6"/><text x="60" y="76" text-anchor="middle" fill="#0000a0" font-family="sans-serif" font-weight="800" font-size="9" textLength="${Math.min(56,n.length*6)}" lengthAdjust="spacingAndGlyphs">${n}</text><text x="60" y="87" text-anchor="middle" fill="#0000a0" font-family="sans-serif" font-weight="600" font-size="7.5" textLength="${Math.min(44,b.length*4.6)}" lengthAdjust="spacingAndGlyphs">${b}</text></svg></div>`}
 
 let feedList=null,feedTop=0;
 let cmPoll=0,cmSig='',lastCT=0;
 const cmS=l=>l.length+':'+l.map(c=>(c.ed||'')+c.t).join('|');
 async function cmTick(){if(document.hidden||!cw||!$('cm').classList.contains('sh'))return;try{let l=(await W.comments(cw.w.id)).map(adaptC),s=cmS(l);if(s!==cmSig&&!ec){cmSig=s;rx[cw.w.id].cm=l;drawCm()}let tp=await W.typingNow(cw.w.id,'comment');$('cm-typing').textContent=tp?'Someone is typing a comment . . .':''}catch(e){}}
 document.querySelectorAll('textarea,input[type=text],input[type=number]').forEach(e=>{e.setAttribute('autocorrect','off');e.setAttribute('spellcheck','false')});
+/* === FIRST-TIME GUIDE, WATCHDOG, ERROR LOG === */
+const TIPS={1:'Welcome to Wigrante! Tap MAKE A WISH to write your first wish. Wishing is free.',2:'Write your wish here, any way you like. Use the buttons to add photos or a video, then continue.',3:'Give your wish a title, like naming your dream. Then continue.',4:'Create your account so your wish is saved. Use an email and a password you will remember.',5:'This is your home. Your wishes and their progress are here. Tap Scroll to see other wishes, or the logo to make a new one.',6:'Swipe up for the next wish. Heart = like, bubble = comment, bookmark = save, phone = chat or lock a wish. Magnifier = search.',8:'This is your chat. Write, send a photo or video, and see when messages are seen.',9:'Search wishes here. Granters: double tap anywhere to see your position on the leaderboard.',11:'Granters help make wishes come true. Fill this in once, then you can lock wishes.',12:'Locking reserves this wish for you, so only you can grant it. Your first 3 locks are free.',13:'These messages wait for you. Tap X to clear one.'};
+let tipT=0;
+function showTip(n){try{if(!TIPS[n]||localStorage.getItem('wgTipsOff'))return;let s=JSON.parse(localStorage.getItem('wgTips')||'{}');if(s[n])return;s[n]=1;localStorage.setItem('wgTips',JSON.stringify(s));$('tip-t').textContent=TIPS[n];$('tip').classList.toggle('top',n==8);$('tip').classList.add('sh');clearTimeout(tipT);tipT=setTimeout(tipOk,9000)}catch(e){}}
+const tipOk=()=>{$('tip').classList.remove('sh');clearTimeout(tipT)};
+const tipOff=()=>{try{localStorage.setItem('wgTipsOff','1')}catch(e){}tipOk()};
+const loadPaystack=()=>new Promise(res=>{if(window.PaystackPop)return res(true);let s=document.createElement('script');s.src='https://js.paystack.co/v1/inline.js';s.onload=()=>res(true);s.onerror=()=>res(false);document.head.append(s)});
+let errN=0;
+function reportErr(m){try{if(!m||errN++>=5)return;W.sb.from('client_errors').insert({msg:String(m).slice(0,400),page:location.pathname,ua:navigator.userAgent.slice(0,200)}).then(()=>{})}catch(e){}}
+addEventListener('error',e=>reportErr(e.message));
+setInterval(()=>{try{$('net').classList.toggle('sh',(W.bad||0)>=2||(W.lat||0)>6000)}catch(e){}},10000);
+async function startLock(w){pendingW=w;let n=await W.lockCount();if(n<FREE_LOCKS){let r=await W.freeLock(w.id);if(r==='ok'){w.granter_id=acc.uid;let left=FREE_LOCKS-n-1;await openChat(w,'granter');toast('Wish locked for free! You have '+left+' free lock'+(left==1?'':'s')+' left.');return}if(r==='taken')return toast('Sorry, this wish has a Granter. Please check another wish.');if(r==='own')return toast('You cannot lock your own wish.');if(r==='frozen')return toast('Your account is frozen right now. You can lock wishes again when the freeze ends.');if(r!=='pay')return toast('Could not lock this wish. Please try again.')}go(12)}
 function eye(id,b){let i=$(id);i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'SHOW':'HIDE'}
 boot();
