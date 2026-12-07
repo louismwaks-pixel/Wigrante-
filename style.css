@@ -213,7 +213,7 @@ textarea{flex:1;border:none;outline:none;resize:none;font:inherit;color:#333}
 .cm-media .mm.v::after{content:"▶";position:absolute;inset:0;display:flex;justify-content:center;align-items:center;background:rgba(0,0,0,.3);color:#fff;font-size:1rem;pointer-events:none}
 .cb{display:flex;align-items:flex-end;gap:8px;border:1.5px solid #0000a0;border-radius:14px;padding:4px 4px 4px 8px;margin-top:10px;background:#fff}
 .cb .cplus{width:34px;height:34px;border-radius:50%;background:none;border:none;color:#0000a0;font-size:1.6rem;line-height:1;cursor:pointer;flex-shrink:0;display:flex;justify-content:center;align-items:center}
-#ci{flex:1;min-width:0;max-height:110px;padding:9px 0;font-size:1rem;line-height:1.4;color:#111;background:transparent;user-select:text;-webkit-user-select:text;scrollbar-width:none;border:none;outline:none;resize:none;font-family:inherit}
+#ci{flex:1;min-width:0;border:none;outline:none;font-size:1rem;resize:none;padding:8px 0;max-height:80px;background:transparent;font-family:inherit;color:#111}
 .cb > button:last-child{width:40px;height:40px;border-radius:50%;background:#0000a0;border:none;display:flex;justify-content:center;align-items:center;cursor:pointer;flex-shrink:0}
 .cb svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .cpv{display:none;gap:6px;flex-wrap:wrap;padding:8px 4px 0}
@@ -355,7 +355,7 @@ input,textarea,select{user-select:text;-webkit-user-select:text}
 .eye{font-size:.65rem;font-weight:700;color:#0000a0;cursor:pointer;padding:0 0 6px 8px;letter-spacing:1px;flex-shrink:0}
 
 /* stamp, badges */
-  .stamp{position:relative;align-self:flex-start;width:108px;height:108px;flex:0 0 auto;margin:0 0 6px;pointer-events:none;opacity:0;transform:rotate(-12deg);}
+  .stamp{position:relative;align-self:flex-start;width:108px;height:108px;flex:0 0 auto;margin:0 0 6px;pointer-events:auto;cursor:pointer;opacity:0;transform:rotate(-12deg);}
 .stamp svg{width:100%;height:100%;display:block}
 .stamp.go{animation:slam .5s cubic-bezier(.2,.8,.2,1) forwards}
 @keyframes slam{0%{opacity:0;transform:scale(3.2) rotate(-32deg)}50%{opacity:1;transform:scale(.9) rotate(-12deg)}62%{transform:scale(1.07) rotate(-12deg)}80%{transform:scale(.99) rotate(-12deg)}100%{opacity:1;transform:scale(1) rotate(-12deg)}}
@@ -367,14 +367,24 @@ input,textarea,select{user-select:text;-webkit-user-select:text}
 /* scrollable lists on home, smoother comment box */
 .pa{max-height:44vh;max-height:44dvh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .wl{padding:14px 8px 6px}.sg{padding:0 2px 6px}
-#ci{height:62px;overflow-y:auto}
 
-/* first-time guide + connection banner */
-#tip{position:fixed;left:10px;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:14;display:none;background:#0000a0;color:#fff;border-radius:14px;padding:12px 14px;font-size:.85rem;line-height:1.45;box-shadow:0 4px 18px rgba(0,0,80,.35)}
-#tip.sh{display:block;animation:tipin .3s ease-out}
-#tip.top{top:64px;bottom:auto}
-#tip .tb{display:flex;gap:18px;margin-top:8px;font-size:.75rem;font-weight:700;letter-spacing:.5px}
-#tip .tb b{cursor:pointer;text-decoration:underline}
-@keyframes tipin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* connection banner */
 #net{position:fixed;top:0;left:0;right:0;z-index:31;display:none;background:#b00020;color:#fff;text-align:center;font-size:.75rem;font-weight:600;padding:4px 8px}
 #net.sh{display:block}
+
+/* views eye, big stamp, desktop */
+.wr{position:relative}
+.vws{position:absolute;left:12px;top:-12px;display:flex;align-items:center;gap:4px;font-size:.7rem;font-weight:700;color:#0000a0;background:#fff;border:1.5px solid #0000a0;border-radius:999px;padding:2px 8px;cursor:pointer;z-index:2}
+.vws svg{width:14px;height:14px}
+.vr{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #e3e5f2;font-size:.85rem;color:#222}
+.vr .vp{width:38px;height:38px;border-radius:50%;overflow:hidden;border:1.5px solid #0000a0;flex-shrink:0;background:#e7e9f7}
+.vr .vp img{width:100%;height:100%;object-fit:cover}
+.vr .vt{margin-left:auto;color:#666;font-size:.65rem;text-align:right}
+#sv{background:rgba(0,0,40,.82);z-index:26}
+#sv .stamp{position:relative;width:min(78vw,320px);height:min(78vw,320px);opacity:1;margin:0 auto;transform:rotate(-8deg);animation:none}
+.svt{margin-top:22px;font-size:1.2rem;line-height:1.4}.svs{margin-top:10px;font-size:.75rem;opacity:.8}
+@media (min-width:700px){
+  html{background:#e9ebf7}
+  body{max-width:480px;margin:0 auto;background:#fff;box-shadow:0 0 40px rgba(0,0,80,.15)}
+}
