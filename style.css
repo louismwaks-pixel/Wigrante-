@@ -428,3 +428,9 @@ input,textarea,select{user-select:text;-webkit-user-select:text}
 #gbar span{font-size:.75rem;font-weight:700;color:#0000a0;text-decoration:underline;cursor:pointer;background:rgba(255,255,255,.9);padding:4px 8px;border-radius:8px}
 @keyframes gshine{to{background-position:-250% 0}}
 @keyframes gbob{50%{transform:translateY(-3px)}}
+
+/* thought bubble for proof */
+.thought{position:absolute;right:calc(100% + 12px);top:4px;width:96px;background:#fff;border:2px solid #0000a0;color:#0000a0;font-size:.68rem;font-weight:800;line-height:1.25;text-align:center;padding:7px 8px;border-radius:18px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,100,.18);animation:tpop .35s ease-out;z-index:3}
+.thought::after{content:"";position:absolute;right:-9px;bottom:-4px;width:9px;height:9px;border-radius:50%;background:#fff;border:2px solid #0000a0}
+.thought::before{content:"";position:absolute;right:-17px;bottom:-12px;width:5px;height:5px;border-radius:50%;background:#fff;border:1.5px solid #0000a0}
+@keyframes tpop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
