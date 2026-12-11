@@ -434,3 +434,18 @@ input,textarea,select{user-select:text;-webkit-user-select:text}
 .thought::after{content:"";position:absolute;right:-9px;bottom:-4px;width:9px;height:9px;border-radius:50%;background:#fff;border:2px solid #0000a0}
 .thought::before{content:"";position:absolute;right:-17px;bottom:-12px;width:5px;height:5px;border-radius:50%;background:#fff;border:1.5px solid #0000a0}
 @keyframes tpop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+
+/* proof viewer swipes like the scroll */
+#ev-m{justify-content:flex-start;align-items:stretch;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#ev-m::-webkit-scrollbar{display:none}
+.evs{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;min-width:0}
+.evs img,.evs video{max-width:100%;max-height:100%;object-fit:contain}
+
+/* typing bubble, notification pill, proof caption */
+#nn{position:fixed;top:calc(62px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:14;display:none;background:#b8860b;color:#fff;font-size:.75rem;font-weight:700;padding:7px 14px;border-radius:999px;box-shadow:0 3px 12px rgba(0,0,80,.3);cursor:pointer;white-space:nowrap}
+#nn.sh{display:block}
+.ch-bubble.typ{display:flex;gap:4px;padding:10px 14px}
+.typ i{width:7px;height:7px;border-radius:50%;background:#0000a0;opacity:.35;animation:tdot 1s infinite}
+.typ i:nth-child(2){animation-delay:.15s}.typ i:nth-child(3){animation-delay:.3s}
+@keyframes tdot{0%,60%,100%{transform:translateY(0);opacity:.35}30%{transform:translateY(-4px);opacity:1}}
+.evcap{position:fixed;left:0;right:0;bottom:calc(24px + env(safe-area-inset-bottom));z-index:9;text-align:center;color:#fff;font-size:.95rem;line-height:1.4;padding:12px 18px;background:linear-gradient(transparent,rgba(0,0,0,.65));pointer-events:none}
