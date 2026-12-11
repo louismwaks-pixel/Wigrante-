@@ -13,14 +13,16 @@
 <link rel="stylesheet" href="style.css">
 <link rel="preconnect" href="https://ezegofsvlfdklyyduafe.supabase.co" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" crossorigin>
+<link rel="preload" as="script" href="app.js">
 </head>
-<body oncontextmenu="return false" oncopy="return false">
+<body oncontextmenu="return /^(INPUT|TEXTAREA)$/.test(event.target.tagName)" oncopy="return /^(INPUT|TEXTAREA)$/.test(event.target.tagName)" oncut="return /^(INPUT|TEXTAREA)$/.test(event.target.tagName)">
 <div class="s on" id="s1">
   <div class="top"><img src="https://i.postimg.cc/y6j4d51f/file-000000007ed4821186d3eaed590fa14c.png" class="logo"><h1 class="title">WIGRANTE</h1></div>
   <div class="bottom">
     <button class="wish-btn" onclick="navigator.vibrate&&navigator.vibrate(50);go(2)">MAKE A WISH</button>
     <div onclick="go(10)" style="color:#0000a0;font-size:.85rem;font-weight:600;letter-spacing:.5px;cursor:pointer;text-decoration:underline">ALREADY HAVE AN ACCOUNT? LOG IN</div>
+    <div style="position:fixed;left:0;right:0;bottom:0;z-index:50;text-align:center;padding:6px 0;background:#fff;border-top:2px solid #0000a0"><a href="https://truelaunch.app/apps/wigrante" target="_blank"><img src="https://truelaunch.app/api/badges/wigrante.svg" alt="WIGRANTE on TrueLaunch" height="22" /></a><a href="https://truelaunch.app/apps/wigrante" target="_blank" style="display:block;color:#0000a0;font-size:.8rem;font-weight:700;text-decoration:underline">Featured on TrueLaunch</a></div>
     <div id="dbg" style="font-size:.7rem;color:#888;text-align:center;padding:0 10px"></div>
   </div>
 </div>
@@ -185,13 +187,19 @@ If you help me get there, you will have changed my whole life.</div>
 <div class="mo" id="vm" onclick="if(event.target===this)this.classList.remove('sh')"><div class="mbx" style="width:min(92vw,380px);max-height:72vh;overflow:auto;text-align:left"><b style="color:#0000a0;letter-spacing:1px">PEOPLE WHO VIEWED THIS WISH</b><div id="vm-l" style="margin-top:12px"></div><div class="mbs"><button onclick="$('vm').classList.remove('sh')">Close</button></div></div></div>
 <div class="mo" id="sv" onclick="this.classList.remove('sh')"><div id="sv-b" class="big" style="text-align:center;color:#fff"></div></div>
 <div id="gbar"><button onclick="goPost()">✨ Post your wish</button></div>
+<div id="nn">🔔 New notification · tap to see</div>
 <div id="nw">New wishes · tap to see</div>
-<div class="mo" id="evw"><div id="ev-bar"></div><button class="evx" onclick="evClose()">×</button><div id="ev-m"></div><div id="ev-t"></div><div class="evl" onclick="evStep(-1)"></div><div class="evr" onclick="evStep(1)"></div></div>
-<div class="mo" id="evc" onclick="if(event.target===this)evCancel()"><div class="mbx" style="width:min(92vw,380px);text-align:left"><b style="color:#0000a0;letter-spacing:1px">PROOF OF YOUR WISH</b><p style="font-size:.8rem;color:#333;line-height:1.5;margin:8px 0">Show people your wish came true. Add 2 photos or a video (up to 2 photos and 1 video). A new post replaces the old one.</p><div id="ev-pv" class="evpv"></div><textarea id="ev-tx" rows="2" maxlength="200" placeholder="Say something about it (optional)" style="width:100%;margin-top:10px;border:1.5px solid #0000a0;border-radius:10px;padding:8px;font:inherit;resize:none"></textarea><div class="mbs" style="flex-wrap:wrap;gap:8px"><button onclick="$('ev-file').click()">Add photos / video</button><button id="ev-watch" onclick="evWatch()" style="display:none">Watch</button><button onclick="evPost()">Post</button><button id="ev-del" onclick="evDelete()" style="display:none">Delete</button><button onclick="evCancel()">Cancel</button></div><input type="file" id="ev-file" accept="image/*,video/*" multiple></div></div>
+<div class="mo" id="evw" onclick="if(event.target===this)evClose()"><div id="ev-bar"></div><button class="evx" onclick="evClose()">×</button><div id="ev-m"></div><div id="ev-t"></div></div>
+<div class="mo" id="evc" onclick="if(event.target===this)evCancel()"><div class="mbx" style="width:min(92vw,380px);text-align:left"><b style="color:#0000a0;letter-spacing:1px">PROOF OF YOUR WISH</b><p style="font-size:.8rem;color:#333;line-height:1.5;margin:8px 0">Show people your wish came true. You can add up to 2 photos and 1 video, in any mix, or just write text. You only can't post nothing. A new post replaces the old one.</p><div id="ev-pv" class="evpv"></div><textarea id="ev-tx" rows="2" maxlength="200" placeholder="Say something about it (optional)" style="width:100%;margin-top:10px;border:1.5px solid #0000a0;border-radius:10px;padding:8px;font:inherit;resize:none"></textarea><div class="mbs" style="flex-wrap:wrap;gap:8px"><button onclick="$('ev-file').click()">Add photos / video</button><button id="ev-watch" onclick="evWatch()" style="display:none">Watch</button><button onclick="evPost()">Post</button><button id="ev-del" onclick="evDelete()" style="display:none">Delete</button><button onclick="evCancel()">Cancel</button></div><input type="file" id="ev-file" accept="image/*,video/*" multiple></div></div>
 <div id="ld"></div>
 <div class="mo" id="bz"><div class="mbx" style="text-align:center"><div class="load-dots" style="margin:0 0 6px;height:30px"><span></span><span></span><span></span></div><p id="bz-t"></p></div></div>
 <div id="tt"></div>
 
-<script defer src="app.js"></script>
+<script>
+(function(){var u=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js','https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js','https://cdnjs.cloudflare.com/ajax/libs/supabase-js/2.45.4/umd/supabase.min.js'],i=0;
+function app(){var s=document.createElement('script');s.src='app.js';document.body.appendChild(s)}
+function next(){if(window.supabase)return app();if(i>=u.length){alert('Could not load Wigrante. Please check your internet connection and refresh the page.');return}var s=document.createElement('script');s.src=u[i++];s.onload=function(){window.supabase?app():next()};s.onerror=next;document.head.appendChild(s)}
+next()})();
+</script>
 </body>
 </html>
