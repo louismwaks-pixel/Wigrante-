@@ -465,3 +465,17 @@ input,textarea,select{user-select:text;-webkit-user-select:text}
 #daily{position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:15;display:none;background:#0000a0;color:#fff;border-radius:12px;padding:12px 14px;font-size:.75rem;font-weight:700;letter-spacing:.4px;line-height:1.4;text-align:center;box-shadow:0 4px 18px rgba(0,0,80,.35);pointer-events:none}
 #daily.sh{display:block;animation:dfade 5.2s ease forwards}
 @keyframes dfade{0%{opacity:0;transform:translateY(8px)}8%{opacity:1;transform:none}88%{opacity:1}100%{opacity:0}}
+
+/* TikTok-style: action buttons on the right, media on the left */
+.wi{flex-direction:row-reverse}
+.wi .lc{width:64px;min-width:64px;padding-top:112px;align-items:center;gap:18px}
+.wi .rc{flex:1;min-width:0}
+.wi .tx{position:absolute;left:16px;right:96px;bottom:calc(24px + env(safe-area-inset-bottom));margin:0;z-index:2}
+.wi .tx p{-webkit-line-clamp:4}
+.wi.nm .tx{position:static}
+.wp .wi{flex-direction:column}
+.wp .wi .lc{width:100%;flex-direction:row;flex-wrap:wrap}
+
+/* profile picture and MORE sit above the action buttons, on the right */
+.wi .rc .pf{position:absolute;top:62px;right:8px;z-index:3}
+.wi .tx{width:auto;background:linear-gradient(transparent,rgba(255,255,255,.94) 35%);padding:40px 0 4px}
