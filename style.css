@@ -479,3 +479,35 @@ input,textarea,select{user-select:text;-webkit-user-select:text}
 /* profile picture and MORE sit above the action buttons, on the right */
 .wi .rc .pf{position:absolute;top:62px;right:8px;z-index:3}
 .wi .tx{width:auto;background:linear-gradient(transparent,rgba(255,255,255,.94) 35%);padding:40px 0 4px}
+
+/* ===== STEP 2: full-screen wish card (scroll only, not the wish progress page) ===== */
+#s6:not(.wp) .wi{display:block;padding:0;height:100%;background:#0b0b2a;overflow:hidden}
+#s6:not(.wp) .wi .rc{position:absolute;inset:0;width:auto;flex:none;display:block;z-index:0}
+#s6:not(.wp) .wi .bx{position:absolute;inset:0;width:100%;height:100%;min-height:0;max-height:none;border-radius:0;box-shadow:none;flex:none;background:#0b0b2a}
+#s6:not(.wp) .wi .mc,#s6:not(.wp) .wi .mi{height:100%}
+#s6:not(.wp) .wi .mi img,#s6:not(.wp) .wi .mi video{object-fit:cover}
+#s6:not(.wp) .wi .ct{top:auto;bottom:150px;right:12px;z-index:4}
+#s6:not(.wp) .wi .pf{position:absolute;top:60px;right:10px;z-index:4}
+#s6:not(.wp) .wi .lc{position:absolute;inset:0;width:auto;min-width:0;padding:64px 0 24px !important;gap:18px;align-items:stretch;pointer-events:none;z-index:3}
+#s6:not(.wp) .wi .stamp{position:absolute;left:14px;top:64px;width:84px;height:84px;margin:0;align-self:auto;z-index:4;pointer-events:auto}
+#s6:not(.wp) .wi .lc > button.ic:first-of-type{margin-top:150px}
+#s6:not(.wp) .wi .lc .ic{pointer-events:auto;align-self:flex-end;margin-right:12px;min-width:44px}
+#s6:not(.wp) .wi .lc .ic svg{stroke:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+#s6:not(.wp) .wi .lc .ic i{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+#s6:not(.wp) .wi .lc .ic.on svg{fill:#fff}
+#s6:not(.wp) .wi .lc .tx{pointer-events:auto;position:relative;width:auto;margin:auto 84px 0 16px;padding:0}
+#s6:not(.wp) .wi .lc .tx h4,#s6:not(.wp) .wi .lc .tx p,#s6:not(.wp) .wi .lc .tx .rd,#s6:not(.wp) .wi .lc .tx .nxs{color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+#s6:not(.wp) .wi .lc .tx h4::before{background:#fff}
+#s6:not(.wp) .wi .lc .tx .nxs{border-top-color:rgba(255,255,255,.5)}
+#s6:not(.wp) .wi .lc .tx{background:none}
+#s6:not(.wp) .wi .lc::after{content:'';position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(transparent,rgba(0,0,20,.74));z-index:-1;pointer-events:none}
+/* text-only wishes: full-screen colour card, words in the middle */
+#s6:not(.wp) .wi.nm .rc .tx{position:absolute;inset:0;margin:0;padding:120px 28px 160px;border-radius:0;background:linear-gradient(160deg,#0000a0,#4a4aff);box-shadow:none;display:flex;flex-direction:column;justify-content:center;text-align:center;overflow-y:auto;cursor:pointer}
+#s6:not(.wp) .wi.nm .rc .tx h4{color:#fff;font-size:1.15rem}
+#s6:not(.wp) .wi.nm .rc .tx h4::before{margin:0 auto 10px;background:#fff}
+#s6:not(.wp) .wi.nm .rc .tx p{color:#fff;font-size:1.1rem;line-height:1.6;text-shadow:0 1px 4px rgba(0,0,0,.4)}
+#s6:not(.wp) .wi.nm .rc .tx .rd{color:#fff;display:none}
+
+/* top bar icons stay visible over photos and colour cards */
+#s6:not(.wp) .tb{color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.75)}
+#s6:not(.wp) .search-btn svg{stroke:#fff;filter:drop-shadow(0 1px 3px rgba(0,0,0,.7))}
