@@ -449,3 +449,8 @@ input,textarea,select{user-select:text;-webkit-user-select:text}
 .typ i:nth-child(2){animation-delay:.15s}.typ i:nth-child(3){animation-delay:.3s}
 @keyframes tdot{0%,60%,100%{transform:translateY(0);opacity:.35}30%{transform:translateY(-4px);opacity:1}}
 .evcap{position:fixed;left:0;right:0;bottom:calc(24px + env(safe-area-inset-bottom));z-index:9;text-align:center;color:#fff;font-size:.95rem;line-height:1.4;padding:12px 18px;background:linear-gradient(transparent,rgba(0,0,0,.65));pointer-events:none}
+
+/* next step line on wish cards */
+.nxs{display:block;margin-top:10px;padding-top:8px;border-top:1px dashed #c9cdea;color:#0000a0;font-size:.7rem;font-weight:700;letter-spacing:.3px;line-height:1.35}
+.nxs:empty{display:none}
+.wp .nxs{display:none}
