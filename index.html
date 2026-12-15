@@ -64,14 +64,15 @@ If you help me get there, you will have changed my whole life.</div>
 
 <div class="s" id="s4"><div class="card">
   <div class="top-bar"><span class="back" onclick="back4()">←</span><h2 id="h4">CREATE A WISHING ACCOUNT FIRST</h2></div>
+  <div id="sg-why" style="font-size:.8rem;color:#333;line-height:1.5;margin:-14px 0 20px;text-align:center">Create a free account to save your wish and chat with granters. Email and password only, takes one minute. You can add the rest later.</div>
   
   
   <div class="form-group" id="g-em"><label>EMAIL</label><input type="email" id="acc-email" name="email" autocomplete="email"></div><div class="form-group" id="g-pw"><label>PASS</label><input type="password" id="acc-pass" name="password" autocomplete="new-password" placeholder="6+ characters"><span class="eye" onclick="eye('acc-pass',this)">SHOW</span></div>
-  <div class="form-group"><label>NAME</label><input type="text" id="acc-name"></div>
-  <div class="form-group"><label>COUNTRY</label><input type="text" id="acc-country"></div>
-  <div class="form-group"><label>AGE</label><input type="number" id="acc-age"></div>
-  <div class="form-group"><label>GENDER</label><select id="acc-gender"><option value=""></option><option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option></select></div>
-  <div class="pic-group"><label>PROFILE PIC</label><div class="pic-circle" onclick="$('file-pic').click()"><img id="pic-img" style="display:none;"></div></div>
+  <div class="form-group" id="f-name"><label>NAME</label><input type="text" id="acc-name"></div>
+  <div class="form-group" id="f-country"><label>COUNTRY</label><input type="text" id="acc-country"></div>
+  <div class="form-group" id="f-age"><label>AGE</label><input type="number" id="acc-age"></div>
+  <div class="form-group" id="f-gender"><label>GENDER</label><select id="acc-gender"><option value=""></option><option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option></select></div>
+  <div class="pic-group" id="f-pic"><label>PROFILE PIC</label><div class="pic-circle" onclick="$('file-pic').click()"><img id="pic-img" style="display:none;"></div></div>
   <button class="btn-submit" onclick="save()">SUBMIT</button>
   <div class="terms"><input type="checkbox" id="acc-terms"><label for="acc-terms">I agree to the <b onclick="$('tc').classList.add('sh')">Terms & Conditions</b></label></div>
   <button class="btn-del" id="b-del" onclick="delAcc()">DELETE ACCOUNT</button>
