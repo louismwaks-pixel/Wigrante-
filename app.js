@@ -172,7 +172,7 @@ const urlCache=new WeakMap();
 const blobUrl=f=>{if(f.url)return f.url;let u=urlCache.get(f);if(!u){u=URL.createObjectURL(f);urlCache.set(f,u)}return u};
 const pauseAll=except=>{document.querySelectorAll('video,audio').forEach(v=>{if(v!==except&&!v.paused){try{v.pause()}catch{}}})};
 const playSafe=el=>{if(!el)return;try{let p=el.play();if(p&&p.catch)p.catch(()=>{})}catch{}};
-const go=n=>{if(acc&&acc.guest&&(n==5||n==13)){acc=null;n=1}let gb=$('gbar');if(gb)gb.classList.toggle('sh',!!(acc&&acc.guest&&n==6));let target=$('s'+n);if(n==4&&!ed)setSignUp(true);if(!target)return;if(n!=6){let s6=$('s6');if(s6&&s6.classList.contains('on')&&!s6.classList.contains('wp')&&!s6.classList.contains('search-results-view')&&feedList)feedTop=fd.scrollTop}S().forEach(s=>s.classList.toggle('on',s===target));if(n!=6){bu.forEach(rv);bu=[]}if(n==9)renderRank();if(n==5){setTimeout(dailyTip,900);drawSv();paintBadges();paintViews();checkNotifs();let tp=$('tp');if(tp)tp.scrollLeft=tabi*tp.clientWidth}scrollTo(0,0)};
+const go=n=>{if(acc&&acc.guest&&(n==5||n==13)){acc=null;n=1}let gb=$('gbar');if(gb)gb.classList.toggle('sh',!!(acc&&acc.guest&&n==6));let target=$('s'+n);if(n==4&&!ed)setSignUp(true);if(!target)return;if(n!=6){let s6=$('s6');if(s6&&s6.classList.contains('on')&&!s6.classList.contains('wp')&&!s6.classList.contains('search-results-view')&&feedList)feedTop=fd.scrollTop}S().forEach(s=>s.classList.toggle('on',s===target));if(n!=6){bu.forEach(rv);bu=[]}if(n==9)renderRank();if(n==5){setTimeout(dailyTip,900);setTimeout(dailyPos,7500);drawSv();paintBadges();paintViews();checkNotifs();let tp=$('tp');if(tp)tp.scrollLeft=tabi*tp.clientWidth}scrollTo(0,0)};
 let wc={},db,acc,pic="",ed=0,pw,ew=0,ws=[],rx={},vo=0,cw,sup=1,ec=0,tabi=0,bgs=[],bu=[],icb,wcur=null,goToFeedAfterLoad=false,cmMediaList=[],chMediaList=[],searchTimeout;
 
 const ask=(msg,typ,cb,lbl)=>{$('mm').textContent=msg;$('mi').style.display=typ?'block':'none';$('mi').value='';$('my').disabled=!!typ;$('my').textContent=lbl||'Delete';icb=cb;$('md').classList.add('sh');if(typ)$('mi').focus()},mx=()=>$('md').classList.remove('sh'),toast=m=>{let x=$('tt');x.textContent=m;x.classList.remove('go');void x.offsetWidth;x.classList.add('go')};
@@ -246,12 +246,14 @@ function mount(e){
   if(e.m) return;
   if(e.querySelector('.mi')) { e.m=1; return; }
   e.m=1;
-  (e.w.files||[]).forEach(f=>{let v=f.type.startsWith('video'),u=blobUrl(f),m=document.createElement(v?'video':'img'),c=document.createElement('div');c.className='mi';c.f=f;m.dataset.u=u;if(v){m.playsInline=true;m.muted=!UI;m.preload='auto';m.setAttribute('playsinline','')}else m.decoding='async';m.src=u;c.append(m);e.querySelector(v?'.vb .mc':'.pb .mc').append(c)});
+  (e.w.files||[]).forEach(f=>{let v=f.type.startsWith('video'),u=blobUrl(f),m=document.createElement(v?'video':'img'),c=document.createElement('div');c.className='mi';c.f=f;m.dataset.u=u;if(v){m.playsInline=true;m.loop=true;m.muted=!UI;m.preload='auto';m.setAttribute('playsinline','')}else m.decoding='async';m.src=u;c.append(m);e.querySelector(v?'.vb .mc':'.pb .mc').append(c)});
   setBg(e);ct(e);play(e)
 }
 function unmount(e){if(!e.m)return;e.m=0;rmBg(e);e.querySelectorAll('.mc').forEach(mc=>{mc.querySelectorAll('video').forEach(v=>{try{v.pause()}catch{}})});e.classList.remove('hb')}
 const io1=new IntersectionObserver(es=>es.forEach(x=>x.isIntersecting?mount(x.target):unmount(x.target)),{root:fd,rootMargin:'300% 0px'}),io2=new IntersectionObserver(es=>es.forEach(x=>{if(EV)return;x.target.a=x.isIntersecting;play(x.target);if(x.isIntersecting){stampIn(x.target);markView(x.target.w)}}),{root:fd,threshold:.6});
-function buildFeed(list){io1.disconnect();io2.disconnect();let l=(list||[]).map(card);if(!l.length)fd.innerHTML='<div class="em">No wishes yet.</div>';else{fd.replaceChildren(...l);l.forEach(e=>{io1.observe(e);io2.observe(e)})}}
+function buildFeed(list){io1.disconnect();io2.disconnect();let l=(list||[]).map(card);if(!l.length)fd.innerHTML='<div class="em">No wishes yet.</div>';else{fd.replaceChildren(...l);l.forEach(e=>{io1.observe(e);io2.observe(e)})}watchEnd()}
+let moreObs=null;
+function watchEnd(){try{if(moreObs)moreObs.disconnect();if($('s6').classList.contains('wp'))return;let last=fd.lastElementChild;if(!last||!last.w||!feedList)return;moreObs=new IntersectionObserver(async es=>{if(!es[0].isIntersecting)return;moreObs.disconnect();try{let more=(await W.feed()).map(adapt).filter(x=>!feedList.some(y=>y.id===x.id));if(more.length){await hydrate(more);feedList=feedList.concat(more);more.forEach(w=>{let e=card(w);fd.append(e);io1.observe(e);io2.observe(e)});watchEnd()}}catch(e){}},{root:fd,threshold:.6});moreObs.observe(last)}catch(e){}}
 let searchReturnToScroll=false;
 const openFeed=async(list,start,fromSearch=false,forceNew=false)=>{searchReturnToScroll=fromSearch;let s6=$('s6');if(s6){s6.classList.remove('wp');s6.classList.toggle('search-results-view',fromSearch)}wcur=null;let keep=false;if(!list&&feedList&&!forceNew){list=feedList;keep=true}if(!list){try{let fp=forceNew&&window.__feedP;window.__feedP=null;list=(fp?await fp:null)||(await W.feed()).map(adapt);feedList=list}catch(e){console.error(e);list=[]}}try{await hydrate(list)}catch(e){}buildFeed(list);liveStats(list);go(6);fd.scrollTop=keep?feedTop:0;if(!keep&&!start){let f0=fd.children[0];if(f0&&f0.w){mount(f0);f0.a=true;play(f0)}}if(start){let el=[...fd.children].find(x=>x.w&&x.w.id==start);if(el)fd.scrollTop=el.offsetTop}};
 const backFeed=()=>{if(searchReturnToScroll)go(9);else go(5)};
@@ -397,23 +399,13 @@ async function renderSearch(q){if(!q)return;let results=[];try{results=(await W.
   $('se-list').append(grid);
 }
 
-// POSITION DOUBLE TAP LOGIC
-let lastTap = 0;
-$('s9').addEventListener('touchend', function(e) {
-  const currentTime = new Date().getTime();
-  const tapLength = currentTime - lastTap;
-  if (tapLength < 300 && tapLength > 0) {
-    e.preventDefault(); 
-    showPos();
-  }
-  lastTap = currentTime;
-});
 
 /* === FULLSCREEN VIEWER === */
 let vk=0,vn=0,vu=[],cv=null,tm,tc=0,pd=0,zs=1,zx=0,zy=0,d0=0,s0=1,p0={x:0,y:0},seekT=0,seekV=0;
 const B=$('vbody'),flash=(h,c)=>{let f=$('fl');f.className='';f.innerHTML=h;void f.offsetWidth;f.className='go '+(c||'')},tick=m=>{let d=m.duration||0;$('pgi').style.width=d?m.currentTime/d*100+'%':'0';$('vt').textContent=fm(m.currentTime)+" / "+fm(d)},zel=()=>{let s=B.children[vk];return s&&s.firstChild},zap=()=>{let m=zel();if(!m)return;let lx=(zs-1)*innerWidth/2,ly=(zs-1)*innerHeight/2;zx=Math.max(-lx,Math.min(lx,zx));zy=Math.max(-ly,Math.min(ly,zy));m.style.transform=`translate(${zx}px,${zy}px) scale(${zs})`},zr=()=>{let m=zel();zs=1;zx=zy=0;if(m){m.style.transition='transform .25s';zap();setTimeout(()=>m.style.transition='',260)}},dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
 
 function buildSlides(items,start){
+  document.querySelectorAll('#vw .evcap').forEach(x=>x.remove());
   B.innerHTML='';vu=[];vn=items.length;zs=1;zx=zy=0;
   items.forEach(f=>{
     let isBlob=f instanceof Blob;
@@ -476,7 +468,7 @@ const sk=e=>{if(!cv||!cv.duration)return;let r=$('pg').getBoundingClientRect();l
 $('pg').onpointerdown=e=>{$('pg').setPointerCapture(e.pointerId);pd=1;sk(e)};
 $('pg').onpointermove=e=>{if(!pd)return;sk(e)};
 $('pg').onpointerup=$('pg').onpointercancel=()=>{if(pd&&cv){try{cv.currentTime=seekV}catch{}}pd=0};
-const vclose=()=>{$('vw').classList.remove('sh');clearTimeout(tm);tc=0;B.querySelectorAll('video,audio').forEach(m=>{m.ontimeupdate=null;try{m.pause()}catch{};m.removeAttribute('src');try{m.load()}catch{}});B.innerHTML='';cv=null;vo=0;zs=1;zx=zy=0;fd.querySelectorAll('.wi').forEach(e=>{upd(e);play(e)})};
+const vclose=()=>{document.querySelectorAll('#vw .evcap').forEach(x=>x.remove());$('vw').classList.remove('sh');clearTimeout(tm);tc=0;B.querySelectorAll('video,audio').forEach(m=>{m.ontimeupdate=null;try{m.pause()}catch{};m.removeAttribute('src');try{m.load()}catch{}});B.innerHTML='';cv=null;vo=0;zs=1;zx=zy=0;fd.querySelectorAll('.wi').forEach(e=>{upd(e);play(e)})};
 
 let ig=0;addEventListener('pointerdown',e=>{let a=document.activeElement,b=e.target.closest('.back,.vq,.mo');if(!b||!a||!/^(INPUT|TEXTAREA)$/.test(a.tagName)||e.target.closest('input,textarea'))return;if(b.classList.contains('mo')&&e.target!==b)return;a.blur();ig=Date.now();b.click()},true);addEventListener('click',e=>{if(ig&&e.isTrusted&&Date.now()-ig<700){e.stopPropagation();e.preventDefault();ig=0}},true);
 
@@ -504,6 +496,7 @@ async function callWish(w){try{
   pendingW=w;if(!g){resetG();go(11)}else await startLock(w)
 }catch(e){alert(e.message)}}
 async function openChat(w,role){try{
+  if(role==='granter')clearNudge(w.id);
   if(chPoll){clearInterval(chPoll);chPoll=0}if(curChat&&curChat.ch)W.unsub(curChat.ch);
   let search=role==='wisher'&&!w.granter_id,oid=role==='wisher'?w.granter_id:w.owner.uid,o=search?{}:((role==='wisher'?await W.granterInfo(oid):await W.profileInfo(oid))||{}),ms=await W.messages(w.id);
   curChat={w,role,other:o,oid,search,msgs:ms,sig:chSig(ms),edit:-1};
@@ -616,7 +609,7 @@ let errN=0;
 function reportErr(m){try{if(!m||errN++>=5)return;W.sb.from('client_errors').insert({msg:String(m).slice(0,400),page:location.pathname,ua:navigator.userAgent.slice(0,200)}).then(()=>{})}catch(e){}}
 addEventListener('error',e=>reportErr(e.message));
 setInterval(()=>{try{$('net').classList.toggle('sh',(W.bad||0)>=2||(W.lat||0)>6000)}catch(e){}},10000);
-async function startLock(w){pendingW=w;let n=await W.lockCount();if(n<FREE_LOCKS){let r=await W.freeLock(w.id);if(r==='ok'){w.granter_id=acc.uid;let left=FREE_LOCKS-n-1;await openChat(w,'granter');toast('Wish locked for free! You have '+left+' free lock'+(left==1?'':'s')+' left.');return}if(r==='taken')return toast('Sorry, this wish has a Granter. Please check another wish.');if(r==='own')return toast('You cannot lock your own wish.');if(r==='frozen')return toast('Your account is frozen right now. You can lock wishes again when the freeze ends.');if(r!=='pay')return toast('Could not lock this wish. Please try again.')}go(12)}
+async function startLock(w){pendingW=w;let n=await W.lockCount();if(n<FREE_LOCKS){let r=await W.freeLock(w.id);if(r==='ok'){w.granter_id=acc.uid;setNudge(w.id);let left=FREE_LOCKS-n-1;await openChat(w,'granter');toast('Wish locked for free! You have '+left+' free lock'+(left==1?'':'s')+' left.');return}if(r==='taken')return toast('Sorry, this wish has a Granter. Please check another wish.');if(r==='own')return toast('You cannot lock your own wish.');if(r==='frozen')return toast('Your account is frozen right now. You can lock wishes again when the freeze ends.');if(r!=='pay')return toast('Could not lock this wish. Please try again.')}go(12)}
 const EYE='<svg viewBox="0 0 24 24" fill="none" stroke="#0000a0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const seenV=new Set();
 function markView(w){if(!w||!acc||seenV.has(w.id)||(w.owner&&w.owner.uid===acc.uid))return;seenV.add(w.id);W.viewWish(w.id).catch(()=>{})}
@@ -653,6 +646,10 @@ async function evDelete(){if(!EVC)return;let w=EVC.w;try{await W.deleteEvidence(
 const guestLikes=()=>{try{return JSON.parse(localStorage.getItem('wgGL')||'[]')}catch(e){return []}};
 function guestLike(id,on){try{let l=guestLikes().filter(x=>x!==id);if(on)l.push(id);localStorage.setItem('wgGL',JSON.stringify(l));if(on&&!localStorage.getItem('wgGLt')){localStorage.setItem('wgGLt','1');toast('Create a free account so your likes count.')}}catch(e){}}
 async function syncGuestLikes(){try{let l=guestLikes();if(!l.length||!acc||acc.guest)return;for(const id of l){try{await sb.from('likes').insert({wish_id:id,user_id:acc.uid})}catch(e){}}localStorage.removeItem('wgGL')}catch(e){}}
+function setNudge(id){try{let s=JSON.parse(localStorage.getItem('wgNudge')||'{}');s[id]=Date.now()+300000;localStorage.setItem('wgNudge',JSON.stringify(s))}catch(e){}}
+function clearNudge(id){try{let s=JSON.parse(localStorage.getItem('wgNudge')||'{}');delete s[id];localStorage.setItem('wgNudge',JSON.stringify(s))}catch(e){}}
+function checkNudge(){try{if(!acc||acc.guest||document.hidden)return;let s=JSON.parse(localStorage.getItem('wgNudge')||'{}');let now=Date.now();for(const id of Object.keys(s)){if(s[id]>now)continue;let w=wc[id];clearNudge(id);if(!w||w.granter_id!==acc.uid||w.done)continue;let p=$('nudge');p.textContent='Press call to chat with the wisher';p.onclick=()=>{p.classList.remove('sh');openChat(w,'granter')};p.classList.add('sh');setTimeout(()=>p.classList.remove('sh'),9000);break}}catch(e){}}
+setInterval(checkNudge,20000);
 function gate(msg){ask((msg||'Create a free account to do this.')+' It only takes a minute, and posting wishes is free.',0,()=>{acc=null;go(1)},'Create account')}
 function goPost(){acc=null;go(1)}
 function goLogin(){acc=null;go(10)}
@@ -677,5 +674,6 @@ function liveGranter(){Object.values(wc).forEach(w=>{if(w.granter&&w.granter_id=
 function chTyping(on){let l=$('ch-list'),t=document.getElementById('ch-tp');if(!on){t&&t.remove();return}if(!t){t=document.createElement('div');t.id='ch-tp';t.className='ch-msg granter';t.innerHTML='<div class="ch-bubble typ"><i></i><i></i><i></i></div>';l.append(t);l.scrollTop=l.scrollHeight}}
 function showTyping(){if(!curChat)return;curChat.typ=true;$('ch-typing').innerHTML='Typing . . .';chTyping(true);clearTimeout(tpT);tpT=setTimeout(()=>{if(curChat){curChat.typ=false;chTyping(false);$('ch-typing').innerHTML=curChat.live?'<span style="color:#22c55e">● Live</span>':''}},3200)}
 function dailyTip(){try{if(!acc||acc.guest)return;if(acc.age&&acc.country&&acc.gender&&acc.pic)return;let d=new Date().toDateString();if(localStorage.getItem('wgDaily')===d)return;localStorage.setItem('wgDaily',d);let t=$('daily');t.classList.remove('sh');void t.offsetWidth;t.classList.add('sh');setTimeout(()=>t.classList.remove('sh'),5200)}catch(e){}}
+async function dailyPos(){try{if(!acc||acc.guest)return;let d=new Date().toDateString();if(localStorage.getItem('wgPos')===d)return;let g=await W.myGranter();let msg;if(!g){msg='You are not on the competition board yet. Chat with wishers, fulfil their wishes and climb the board.'}else{let r=await W.myRank(acc.uid);msg=r&&r.position?'Your position on the competition board is number '+r.position+'. Chat with wishers, fulfil their wishes and keep climbing.':'Chat with wishers, fulfil their wishes and get to climb the competition board.'}localStorage.setItem('wgPos',d);let t=$('daily');t.textContent=msg;t.classList.remove('sh');void t.offsetWidth;t.classList.add('sh');setTimeout(()=>t.classList.remove('sh'),6500)}catch(e){}}
 function eye(id,b){let i=$(id);i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'SHOW':'HIDE'}
 boot();
