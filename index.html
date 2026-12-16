@@ -74,7 +74,8 @@ If you help me get there, you will have changed my whole life.</div>
   <div class="form-group" id="f-gender"><label>GENDER</label><select id="acc-gender"><option value=""></option><option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option></select></div>
   <div class="pic-group" id="f-pic"><label>PROFILE PIC</label><div class="pic-circle" onclick="$('file-pic').click()"><img id="pic-img" style="display:none;"></div></div>
   <button class="btn-submit" onclick="save()">SUBMIT</button>
-  <div class="terms"><input type="checkbox" id="acc-terms"><label for="acc-terms">I agree to the <b onclick="$('tc').classList.add('sh')">Terms & Conditions</b></label></div>
+  <div id="alerts-row" style="display:none;text-align:center;margin:6px 0"><button type="button" onclick="enableAlerts()" style="border:1.5px solid #0000a0;background:#fff;color:#0000a0;border-radius:8px;padding:8px 12px;font-weight:700;font-size:.75rem">Turn on phone alerts</button></div>
+<div class="terms"><input type="checkbox" id="acc-terms"><label for="acc-terms">I agree to the <b onclick="$('tc').classList.add('sh')">Terms & Conditions</b></label></div>
   <button class="btn-del" id="b-del" onclick="delAcc()">DELETE ACCOUNT</button>
 </div><input type="file" id="file-pic" accept="image/*"></div>
 
@@ -126,10 +127,10 @@ If you help me get there, you will have changed my whole life.</div>
 <div class="mo" id="gb"><div class="mbx"><p style="text-align:center">Would you like to edit your granter account?</p><div class="mbs"><button onclick="gbYes()">Yes</button><button onclick="gbNo()" style="background:#b00020;color:#fff;border-color:#b00020">No</button></div></div></div>
 <div class="s" id="s13"><div style="position:relative;width:100%;max-width:560px;text-align:center;color:#0000a0;font-size:1.6rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;margin:6px 0 24px"><span class="back" style="position:absolute;left:0;top:0" onclick="leaveNotifs()">←</span>Notifications</div><div id="nt-grid"></div></div>
 <div class="s" id="s14"><div class="cp">
-<div class="cp-top"><span class="back" onclick="cpBack()">&larr;</span><span class="cp-hint">NEW WISH</span><span id="cp-rec" hidden></span></div>
+<div class="cp-top"><span class="back" onclick="cpBack()">&larr;</span><span class="cp-hint" id="cp-hint">NEW WISH</span><span id="cp-rec" hidden></span></div>
 <div class="cp-stage" id="cp-stage">
 <video id="cp-cam" autoplay playsinline muted></video>
-<div id="cp-review" hidden><div id="cp-media" onclick="cpCycle()"></div></div>
+<div id="cp-review" hidden><div id="cp-media" onclick="cpCycle()"></div><div class="cp-edit"><button onclick="cpRemove()">Remove this</button><button onclick="cpAddMore()">+ Add</button></div></div>
 <div id="cp-text" hidden><textarea id="cp-words" placeholder="What do you really want?" oninput="cpRender()"></textarea></div>
 <div id="cp-ttl" hidden><span id="cp-ttl-t"></span></div>
 </div>
@@ -216,7 +217,7 @@ If you help me get there, you will have changed my whole life.</div>
 
 <script>
 (function(){var u=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js','https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js','https://cdnjs.cloudflare.com/ajax/libs/supabase-js/2.45.4/umd/supabase.min.js'],i=0;
-function app(){var s=document.createElement('script');s.src='app.js';s.onload=function(){var t=document.createElement('script');t.src='app%20chat.js';t.onload=function(){var u=document.createElement('script');u.src='app%20post.js';document.body.appendChild(u)};document.body.appendChild(t)};document.body.appendChild(s)}
+function app(){var s=document.createElement('script');s.src='app.js';s.onload=function(){var t=document.createElement('script');t.src='app-chat.js';t.onload=function(){var u=document.createElement('script');u.src='app-post.js';document.body.appendChild(u)};document.body.appendChild(t)};document.body.appendChild(s)}
 function next(){if(window.supabase)return app();if(i>=u.length){alert('Could not load Wigrante. Please check your internet connection and refresh the page.');return}var s=document.createElement('script');s.src=u[i++];s.onload=function(){window.supabase?app():next()};s.onerror=next;document.head.appendChild(s)}
 next()})();
 </script>
