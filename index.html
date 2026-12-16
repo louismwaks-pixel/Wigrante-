@@ -216,7 +216,7 @@ If you help me get there, you will have changed my whole life.</div>
 
 <script>
 (function(){var u=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js','https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js','https://cdnjs.cloudflare.com/ajax/libs/supabase-js/2.45.4/umd/supabase.min.js'],i=0;
-function app(){var s=document.createElement('script');s.src='app.js';document.body.appendChild(s)}
+function app(){var s=document.createElement('script');s.src='app.js';s.onload=function(){var t=document.createElement('script');t.src='app-chat.js';t.onload=function(){var u=document.createElement('script');u.src='app-post.js';document.body.appendChild(u)};document.body.appendChild(t)};document.body.appendChild(s)}
 function next(){if(window.supabase)return app();if(i>=u.length){alert('Could not load Wigrante. Please check your internet connection and refresh the page.');return}var s=document.createElement('script');s.src=u[i++];s.onload=function(){window.supabase?app():next()};s.onerror=next;document.head.appendChild(s)}
 next()})();
 </script>
