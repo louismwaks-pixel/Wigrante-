@@ -521,7 +521,7 @@ input,textarea,select{user-select:text;-webkit-user-select:text}
 body:has(#vw.sh) #nw,body:has(#evw.sh) #nw,body:has(#vw.sh) #nn,body:has(#evw.sh) #nn{display:none!important}
 
 /* proof text: its own band under the picture, so it never covers the photo or video */
-#vw .evcap{position:relative;order:1;left:auto;right:auto;bottom:auto;margin:0;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:rgba(0,0,0,.88);border-radius:0;font-size:.95rem;line-height:1.45;text-align:left;max-height:30vh;overflow-y:auto;pointer-events:auto}
+#vw .evcap_unused{position:relative;order:1;left:auto;right:auto;bottom:auto;margin:0;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:rgba(0,0,0,.88);border-radius:0;font-size:.95rem;line-height:1.45;text-align:left;max-height:30vh;overflow-y:auto;pointer-events:auto}
 #vw .vc{order:2}
 
 /* call reminder pill, sits above the buttons on the right */
@@ -534,3 +534,17 @@ html,body,#s6,#fd{overscroll-behavior-y:contain}
 #s6:not(.wp) .wi .lc .ic svg{stroke:#0000a0;filter:none}
 #s6:not(.wp) .wi .lc .ic.on svg{fill:#0000a0}
 #s6:not(.wp) .wi .lc .ic i{color:#000;text-shadow:none}
+
+/* proof text lives only in the proof viewer */
+#proofcap{display:none}
+#vw[data-proof="1"] #proofcap{display:block;order:1;position:relative;left:auto;right:auto;bottom:auto;margin:0;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:rgba(0,0,0,.88);color:#fff;font-size:.95rem;line-height:1.45;text-align:left;max-height:30vh;overflow-y:auto}
+#vw .vc{order:2}
+/* no background picker any more: remove it from the wish page */
+#s6 .bs{display:none!important}
+.wp .wi{padding-bottom:40px}
+/* text-only wishes look plain for now (effects come later) */
+#s6:not(.wp) .wi.nm .rc .tx{background:#ffffff;color:#0000a0}
+#s6:not(.wp) .wi.nm .rc .tx h4{color:#0000a0}
+#s6:not(.wp) .wi.nm .rc .tx h4::before{background:#0000a0}
+#s6:not(.wp) .wi.nm .rc .tx p{color:#111;text-shadow:none}
+#s6:not(.wp) .wi.nm .rc .tx .rd{color:#0000a0}
