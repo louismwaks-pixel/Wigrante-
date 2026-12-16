@@ -49,7 +49,7 @@ const W = {
     const gr = await W.myGranter(); if (gr) { const gu = { country: row.country, age: row.age, gender: row.gender, pic_url: row.pic_url }; if (row.name) gu.name = row.name; ok(await sb.from("granters").update(gu).eq("user_id", u.id)); }
     return W.myProfile();
   },
-  async deleteAccount() { ok(await sb.rpc("delete_account")); await sb.auth.signOut(); },
+  async deleteAccount() { const u = await W.user(); if (u) { try { const { data } = await sb.storage.from("media").list(u.id, { limit: 1000 }); if (data && data.length) await sb.storage.from("media").remove(data.map(f => u.id + "/" + f.name)); } catch (e) {} } ok(await sb.rpc("delete_account")); await sb.auth.signOut(); },
   ping() { if (document.hidden) return; const t = Date.now(); W.user().then(u => u && sb.from("profiles").update({ last_seen: new Date().toISOString() }).eq("id", u.id)).then(r => { W.lat = Date.now() - t; W.bad = r && r.error ? (W.bad || 0) + 1 : 0; }).catch(() => { W.bad = (W.bad || 0) + 1; }); },
   isOnline(p) { return !!p && !!p.last_seen && Date.now() - new Date(p.last_seen).getTime() < 150000; },
 
@@ -60,11 +60,14 @@ const W = {
     try { return ok(await sb.from("wishes").insert({ wisher_id: u.id, title, body, media, background: look || "white", title_pos: tpos || null }).select().single()); }
     catch (e) { if (/WISH_LIMIT/.test(e.message)) e.limit = true; if (/DAILY_LIMIT/.test(e.message)) e.daily = true; throw e; }   // limit = time to pay $2 for 20 more
   },
-  async editWish(id, { title, body, keep, files }) {   // keep = media already saved, files = new File objects
-    const u = await W.user(); const media = [...(keep || []), ...(await W.uploadAll(files || [], u.id))];
-    return ok(await sb.from("wishes").update({ title, body, media }).eq("id", id).select().single());
+  async editWish(id, { title, body, keep, files, look, tpos }) {
+    const u = await W.user(); const cur = ok(await sb.from("wishes").select("media,evidence").eq("id", id).maybeSingle()) || {};
+    const kept = keep || []; const dropped = (cur.media || []).filter(m => !kept.some(k => k.url === m.url));
+    const media = [...kept, ...(await W.uploadAll(files || [], u.id))];
+    const out = ok(await sb.from("wishes").update({ title, body, media, background: look || "white", title_pos: tpos || null }).eq("id", id).select().single());
+    await rmFiles(dropped); return out;
   },
-  async deleteWish(id) { ok(await sb.from("wishes").delete().eq("id", id)); },
+  async deleteWish(id) { const cur = ok(await sb.from("wishes").select("media,evidence").eq("id", id).maybeSingle()) || {}; ok(await sb.from("wishes").delete().eq("id", id)); await rmFiles([...(cur.media || []), ...(cur.evidence || [])]); },
   async myWishes() { const u = await W.user(); return ok(await sb.from("wishes").select(W.WISH_SELECT).eq("wisher_id", u.id).order("created_at", { ascending: false })); },
   async feed(n = 30) { return ok(await sb.rpc("feed", { n }).select(W.WISH_SELECT)).sort(() => Math.random() - 0.5); },
   async search(q) { return ok(await sb.rpc("search_wishes", { q }).select(W.WISH_SELECT)); },
@@ -74,7 +77,7 @@ const W = {
   async messages(wishId) { return ok(await sb.from("messages").select("*").eq("wish_id", wishId).order("created_at")); },
   async sendMsg(wishId, body, media) { const u = await W.user(); return ok(await sb.from("messages").insert({ wish_id: wishId, sender_id: u.id, body, media }).select().single()); },
   async editMsg(id, body, media) { ok(await sb.from("messages").update({ body, media, edited_at: new Date().toISOString() }).eq("id", id)); },
-  async delMsg(id) { ok(await sb.from("messages").delete().eq("id", id)); },
+  async delMsg(id, media) { ok(await sb.from("messages").delete().eq("id", id)); await rmFiles(media || []); },
   async markRead(wishId) { await sb.rpc("mark_read", { p_wish: wishId }); },
   async unread() { const u = await W.user(); return ok(await sb.from("messages").select("wish_id").is("read_at", null).neq("sender_id", u.id)); },
   subscribe(wishId, onMsg, onTyping) {
@@ -159,7 +162,7 @@ const W = {
     return ok(await sb.from("comments").insert({ wish_id: wishId, user_id: u.id, supports, body, media }));
   },
   async editComment(id, { body, media }) { ok(await sb.from("comments").update({ body, media, edited_at: new Date().toISOString() }).eq("id", id)); },
-  async deleteComment(id) { ok(await sb.from("comments").delete().eq("id", id)); }
+  async deleteComment(id, media) { ok(await sb.from("comments").delete().eq("id", id)); await rmFiles(media || []); }
 };
 
 window.W = W;
@@ -190,11 +193,11 @@ const draw=()=>{
   $('wl').replaceChildren(f);if(!ws.length)$('wl').innerHTML='<div class="em" style="height:auto;padding:30px 0">No wishes yet. Tap the logo above to make your first wish.</div>';drawSv()
 };
 $('wl').onclick=e=>{let r=e.target.closest('.wr');if(r&&!e.target.closest('.wb')&&!e.target.closest('.wt-cb'))openWish(r.dataset.id)};
-const ewish=id=>{let w=ws.find(x=>x.id==id);if(!w)return;ew=id;$('txt').value=w.text;t.value=w.title;$('main-pv').innerHTML='';(w.files||[]).forEach(addPv);go(2)};
+const ewish=id=>{let w=ws.find(x=>x.id==id);if(!w)return;openComposerEdit(w)};
 const dwish=id=>ask("Delete this wish?",0,async()=>{try{await W.deleteWish(id);ws=ws.filter(x=>x.id!=id);if(feedList)feedList=feedList.filter(x=>x.id!=id);delete rx[id];draw()}catch(e){alert(e.message)}});
 const mk=()=>({id:ew||Date.now(),title:t.value.trim(),text:$('txt').value.trim(),files:[...$('main-pv').children].map(d=>d.f)});
 const clr=()=>{$('txt').value='';t.value='';$('main-pv').innerHTML=''};
-const fin=async()=>{let w=pw,id=ew;pw=null;ew=0;try{if(id)await W.editWish(id,{title:w.title,body:w.text,keep:w.files.filter(f=>f.url),files:w.files.filter(f=>!f.url)});else await W.createWish({title:w.title,body:w.text,files:w.files,look:w.look,tpos:w.tpos});await loadMine();if(feedList){if(id){feedList=feedList.map(x=>x.id===id?(wc[id]||x):x)}else{let nw=[...ws].sort((x,y)=>y.ts-x.ts)[0];if(nw&&!feedList.some(x=>x.id===nw.id))feedList.unshift(nw);feedTop=0}}clr();go(5);toast(id?'Wish updated.':'Your wish is posted! Granters can now find it.')}catch(e){pw=w;ew=id;if(e.limit)ask("You have used all your free wishes. Pay "+PRICES.wish_pack.txt+" once to add 20 more wishes. Pay now?",0,()=>payFor('wish_pack',{},async()=>{await fin()}),'Pay');else alert(e.daily?'You can post only 3 wishes a day. Come back tomorrow.':e.message)}};
+const fin=async()=>{let w=pw,id=ew;pw=null;ew=0;try{if(id)await W.editWish(id,{title:w.title,body:w.text,keep:w.files.filter(f=>f.url),files:w.files.filter(f=>!f.url),look:w.look,tpos:w.tpos});else await W.createWish({title:w.title,body:w.text,files:w.files,look:w.look,tpos:w.tpos});await loadMine();if(feedList){if(id){feedList=feedList.map(x=>x.id===id?(wc[id]||x):x)}else{let nw=[...ws].sort((x,y)=>y.ts-x.ts)[0];if(nw&&!feedList.some(x=>x.id===nw.id))feedList.unshift(nw);feedTop=0}}clr();go(5);toast(id?'Wish updated.':'Your wish is posted! Granters can now find it.')}catch(e){pw=w;ew=id;if(e.limit)ask("You have used all your free wishes. Pay "+PRICES.wish_pack.txt+" once to add 20 more wishes. Pay now?",0,()=>payFor('wish_pack',{},async()=>{await fin()}),'Pay');else alert(e.daily?'You can post only 3 wishes a day. Come back tomorrow.':e.message)}};
 const tabTo=k=>{tabi=k;let tp=$('tp');if(tp)tp.scrollTo({left:k*tp.clientWidth,behavior:'smooth'})};
 $('tp').onscroll=()=>{let p=$('tp');if(!p||!p.clientWidth)return;tabi=Math.round(p.scrollLeft/p.clientWidth);document.querySelectorAll('.tab').forEach((x,i)=>x.classList.toggle('cur',i==tabi))};
 const sv=()=>rx.saved||(rx.saved={id:'saved',ids:[]}),bt=()=>rx.bought||(rx.bought={id:'bought',ids:[]}),svL=()=>[...sv().ids].reverse().map(id=>wc[id]).filter(Boolean);
@@ -227,7 +230,7 @@ const setPic=d=>{pic=d;$('pic-img').src=d;$('pic-img').style.display='block'};
 $('file-pic').onchange=async e=>{let f=e.target.files[0];e.target.value='';if(!f)return;try{let b=await createImageBitmap(f),k=Math.min(1,512/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);setPic(c.toDataURL('image/jpeg',.85))}catch{let R=new FileReader();R.onload=x=>setPic(x.target.result);R.readAsDataURL(f)}};
 const setSignUp=on=>{['f-name','f-country','f-age','f-gender','f-pic'].forEach(id=>$(id).style.display=on?'none':'');$('sg-why').style.display=on?'':'none'};
 const rs=()=>{ed=0;setSignUp(true);pic='';$('pic-img').style.display='none';$('g-em').style.display=$('g-pw').style.display='';$('h4').textContent="CREATE A WISHING ACCOUNT FIRST";$('b-del').style.display='none';$('acc-terms').checked=false;};
-const back4=()=>{let e=ed;rs();go(e?5:3)};
+const back4=()=>{let e=ed;rs();go(e?5:14);if(!e)cpRender()};
 const edit=()=>{ed=1;setSignUp(false);$('g-em').style.display=$('g-pw').style.display='none';$('acc-name').value=acc.name;$('acc-country').value=acc.country;$('acc-age').value=acc.age;$('acc-gender').value=acc.gender;pic=acc.pic||"";$('pic-img').style.display=pic?'block':'none';if(pic)$('pic-img').src=pic;$('h4').textContent="EDIT YOUR WISHING ACCOUNT";$('b-del').style.display='block';$('acc-terms').checked=true;go(4)};
 const save=async()=>{let g=k=>$(k).value.trim(),isNew=!ed,a={name:isNew?null:(g('acc-name')||null),country:isNew?null:(g('acc-country')||null),age:isNew?null:(g('acc-age')||null),gender:isNew?null:($('acc-gender').value||null)};if(!isNew&&a.age&&(+a.age<1||+a.age>120))return alert("Please enter a real age, or leave it empty.");if(!$('acc-terms').checked)return alert("You must agree to the Terms & Conditions.");try{let u=await W.verify();if(!u){let em=g('acc-email').toLowerCase(),p2=$('acc-pass').value;if(!/^\S+@\S+\.\S+$/.test(em))return alert('Please enter your email.');if(p2.length<6)return alert('Choose a password of at least 6 characters.');u=await W.signUp(em,p2)};let f=pic&&pic.startsWith('data:')?await (await fetch(pic)).blob():null;let p=await W.saveProfile({...a,pic_url:(acc&&acc.pic)||null},f);acc=ap(p);rs();render();syncGuestLikes();liveProfile();if(pw)await fin();else{go(5);if(isNew)toast('Welcome! Add your name and picture anytime: tap the pencil on your profile.')}}catch(e){if(/profiles_id_fkey|JWT|session/i.test(e.message)){await sb.auth.signOut({scope:'local'}).catch(()=>{});alert('Your old login was removed. Please press SUBMIT again.')}else alert(e.message)}};
 const delAcc=()=>ask("This permanently deletes your account and wishes. Type DELETE to confirm.",1,async()=>{try{await W.deleteAccount()}catch(e){return alert(e.message)}acc=null;pic="";ws=[];rx={};pw=null;ew=0;tabi=0;draw();clr();rs();['acc-name','acc-country','acc-age','acc-gender','acc-email','acc-pass'].forEach(k=>$(k).value="");$('pic-img').style.display='none';$('h-pic').style.display='none';$('h-pic').removeAttribute('src');$('h-name').textContent='';go(1)},'Delete');
@@ -262,7 +265,7 @@ document.onvisibilitychange=()=>document.hidden?fd.querySelectorAll('video').for
 fd.onclick=e=>{
   let p=e.target.closest('.wi');if(!p)return;
   let a=e.target.closest('[data-a]');
-  if(!a){let m=e.target.closest('.mi');if(m)vopen(p.w.files,p.w.files.indexOf(m.f));return}
+  if(!a){let m=e.target.closest('.mi');if(m)vopen(p.w.files,p.w.files.indexOf(m.f),p.w);return}
   let k=a.dataset.a,r=rx[p.w.id];if(!r)return;if(acc.guest&&(k=='cm'||k=='sv'||k=='call'))return gate({cm:'Create a free account to comment.',sv:'Create a free account to save wishes.',call:'Create a free account to chat and grant wishes.'}[k]);
   if(k=='lk'){let was=r.lk.some(meL);r.lk=was?r.lk.filter(x=>!meL(x)):[...r.lk,acc.uid];upd(p);(acc.guest?guestLike(p.w.id,!was):W.toggleLike(p.w.id,was).catch(()=>toast('Could not save like')))}
   else if(k=='cm'){cw=p;openCm()}
@@ -286,7 +289,7 @@ const openCm=async()=>{$('sp').classList.remove('sh');ec=0;cmMediaList=[];$('cpv
 const cmx=()=>{clearInterval(cmPoll);ec=0;$('ci').value='';$('ci').placeholder='Write a comment';$('ci').blur();cmMediaList=[];$('cpv').innerHTML='';$('cpv').classList.remove('sh');$('cm').classList.remove('sh');upd(cw)};
 const pvCm=()=>{let pv=$('cpv');pv.innerHTML=cmMediaList.map((m,i)=>m.type==='video'?`<div class="pv"><video src="${m.url}" muted style="width:100%;height:100%;object-fit:cover"></video><button onclick="rmCmMedia(${i})">x</button></div>`:`<div class="pv"><img src="${m.url}" style="width:100%;height:100%;object-fit:cover"><button onclick="rmCmMedia(${i})">x</button></div>`).join('');pv.classList.toggle('sh',cmMediaList.length>0)};
 const edCm=id=>{if(ec===id){ec=0;$('ci').value='';cmMediaList=[];pvCm()}else{let c=rx[cw.w.id].cm.find(x=>x.id===id);if(!c||!meC(c))return;ec=id;$('ci').value=c.t;cmMediaList=[...(c.media||[])];pvCm()}$('ci').placeholder=ec?'Edit your comment':'Write a comment';drawCm();if(ec)$('ci').focus()};
-const delCm=id=>ask("Delete this comment?",0,async()=>{let r=rx[cw.w.id],c=r&&r.cm.find(x=>x.id===id);if(!c||!meC(c))return;try{await W.deleteComment(id)}catch(e){return alert(e.message)}r.cm=r.cm.filter(x=>x.id!==id);if(ec===id){ec=0;$('ci').value='';cmMediaList=[];pvCm()}drawCm();upd(cw)});
+const delCm=id=>ask("Delete this comment?",0,async()=>{let r=rx[cw.w.id],c=r&&r.cm.find(x=>x.id===id);if(!c||!meC(c))return;try{await W.deleteComment(id,c.media)}catch(e){return alert(e.message)}r.cm=r.cm.filter(x=>x.id!==id);if(ec===id){ec=0;$('ci').value='';cmMediaList=[];pvCm()}drawCm();upd(cw)});
 let sending=0;const send=async()=>{if(sending)return;sending=1;try{await send0()}finally{sending=0}};
 const send0=async()=>{let v=$('ci').value.trim();if(!v&&!cmMediaList.length)return;let r=rx[cw.w.id];if(!r)return;let tmp=null;try{if(!ec&&!cmMediaList.length){tmp={id:'t'+Date.now(),u:acc.uid,n:acc.name,p:acc.pic,s:true,t:v,media:[],ts:Date.now(),ed:0};r.cm.push(tmp);$('ci').value='';drawCm();upd(cw);await W.addComment(cw.w.id,{supports:true,body:v,media:[]})}else{let media=await sendMedia(cmMediaList);if(ec)await W.editComment(ec,{body:v,media});else await W.addComment(cw.w.id,{supports:true,body:v,media})}r.cm=(await W.comments(cw.w.id)).map(adaptC)}catch(e){if(tmp){r.cm=r.cm.filter(x=>x!==tmp);drawCm();upd(cw)}return alert(friendly(e))}ec=0;cmMediaList=[];pvCm();$('ci').value='';$('ci').placeholder='Write a comment';drawCm();upd(cw);cmSig=cmS(r.cm)};
 $('file-cm').onchange=e=>{
@@ -317,7 +320,7 @@ const sendChat=async()=>{if(!curChat||chSending)return;let v=$('ch-txt').value.t
 
 const editChatMsg=idx=>{let m=curChat&&curChat.msgs[idx];if(!m||m.sender_id!==acc.uid)return;curChat.edit=idx;$('ch-txt').value=m.body||'';chMediaList=[...(m.media||[])];pvChat();$('ch-txt').focus()};
 
-const delChatMsg=async idx=>{let m=curChat&&curChat.msgs[idx];if(!m||m.sender_id!==acc.uid)return;try{await W.delMsg(m.id);curChat.msgs.splice(idx,1);drawChat()}catch(e){alert(e.message)}};
+const delChatMsg=async idx=>{let m=curChat&&curChat.msgs[idx];if(!m||m.sender_id!==acc.uid)return;try{await W.delMsg(m.id,m.media);curChat.msgs.splice(idx,1);drawChat()}catch(e){alert(e.message)}};
 
 $('file-chat').onchange = e => {
   let files = photoVideoFiles(e.target.files); e.target.value = '';
@@ -426,7 +429,7 @@ function buildSlides(items,start){
   B.scrollLeft=start*B.clientWidth;vk=-1;vsel(start);
 }
 function openMedia(list,idx){ let items=list.map(m=>m.file?m.file:{url:m.url,type:m.type}); buildSlides(items,idx); }
-function vopen(fs,k){ buildSlides((fs||[]).map(f=>f),k); }
+function vopen(fs,k,w){ buildSlides((fs||[]).map(f=>f),k); if(w)vstyle(w); }
 
 function vsel(k){
   let pk=vk;vk=k;cv=null;zs=1;zx=zy=0;
