@@ -511,3 +511,26 @@ input,textarea,select{user-select:text;-webkit-user-select:text}
 /* top bar icons stay visible over photos and colour cards */
 #s6:not(.wp) .tb{color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.75)}
 #s6:not(.wp) .search-btn svg{stroke:#fff;filter:drop-shadow(0 1px 3px rgba(0,0,0,.7))}
+
+/* "My wish is fulfilled" bubble: sits in the top-bar row beside the profile picture, off the photo or video */
+#s6:not(.wp) .wi .thought{top:-52px;right:calc(100% + 10px);bottom:auto;z-index:5}
+
+/* proof caption: sits above the video timer and progress bar, on a dark backing so it reads clearly */
+.evcap{bottom:calc(122px + env(safe-area-inset-bottom));left:16px;right:16px;padding:10px 14px;background:rgba(0,0,0,.6);border-radius:12px;font-size:.9rem;line-height:1.4;text-align:center;pointer-events:none}
+/* the "New wishes" and notification pills never show over the viewer */
+body:has(#vw.sh) #nw,body:has(#evw.sh) #nw,body:has(#vw.sh) #nn,body:has(#evw.sh) #nn{display:none!important}
+
+/* proof text: its own band under the picture, so it never covers the photo or video */
+#vw .evcap{position:relative;order:1;left:auto;right:auto;bottom:auto;margin:0;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:rgba(0,0,0,.88);border-radius:0;font-size:.95rem;line-height:1.45;text-align:left;max-height:30vh;overflow-y:auto;pointer-events:auto}
+#vw .vc{order:2}
+
+/* call reminder pill, sits above the buttons on the right */
+#nudge{position:fixed;right:70px;bottom:calc(120px + env(safe-area-inset-bottom));z-index:15;display:none;background:#0000a0;color:#fff;border-radius:999px;padding:9px 14px;font-size:.75rem;font-weight:700;box-shadow:0 4px 14px rgba(0,0,80,.35);cursor:pointer;white-space:nowrap}
+#nudge.sh{display:block;animation:tipin .3s ease-out}
+@keyframes tipin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* scroll stays put: no pull-to-refresh while scrolling the wishes */
+html,body,#s6,#fd{overscroll-behavior-y:contain}
+/* action buttons back to their usual blue */
+#s6:not(.wp) .wi .lc .ic svg{stroke:#0000a0;filter:none}
+#s6:not(.wp) .wi .lc .ic.on svg{fill:#0000a0}
+#s6:not(.wp) .wi .lc .ic i{color:#000;text-shadow:none}
