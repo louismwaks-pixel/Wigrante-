@@ -550,6 +550,10 @@ html,body,#s6,#fd{overscroll-behavior-y:contain}
 #s6:not(.wp) .wi.nm .rc .tx .rd{color:#0000a0}
 
 /* ===== new posting screen ===== */
+.cp-edit{position:absolute;right:12px;bottom:12px;display:flex;gap:8px;z-index:6}
+.cp-edit button{border:none;border-radius:999px;padding:8px 12px;font-weight:800;font-size:.72rem;background:#fff;color:#0000a0}
+.cp-stage.textmode #cp-ttl{color:#0000a0;text-shadow:none;border-color:#0000a0;background:rgba(255,255,255,.7)}
+#cp-shot.rec{background:#b00020 !important}
 #s14{flex-direction:column;background:#000;height:100vh;height:100dvh;overflow:hidden}
 .cp{display:flex;flex-direction:column;height:100%;width:100%;max-width:520px;margin:0 auto;background:#000;color:#fff}
 .cp-top{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;height:48px}
@@ -562,7 +566,6 @@ html,body,#s6,#fd{overscroll-behavior-y:contain}
 #cp-text{position:absolute;inset:0;background:#fff;padding:20px}
 #cp-words{width:100%;height:100%;border:none;outline:none;resize:none;font-size:1.3rem;color:#0000a0;background:transparent;font-family:inherit}
 #cp-ttl{position:absolute;left:12%;top:14%;z-index:4;max-width:76%;color:#fff;font-weight:800;font-size:1.3rem;text-shadow:0 2px 6px rgba(0,0,0,.8);padding:4px 8px;border:1px dashed rgba(255,255,255,.75);border-radius:8px;touch-action:none;cursor:move;user-select:none}
-.cp-stage:has(#cp-text:not([hidden])) #cp-ttl{color:#0000a0;text-shadow:none;border-color:#0000a0;background:rgba(255,255,255,.7)}
 .cp-looks{display:flex;gap:8px;overflow-x:auto;padding:8px 12px;scrollbar-width:none;background:#000}
 .cp-look{flex:0 0 auto;border:1.5px solid #fff;background:transparent;color:#fff;border-radius:999px;padding:6px 12px;font-size:.72rem;font-weight:700;white-space:nowrap}
 .cp-look.on{background:#fff;color:#0000a0}
