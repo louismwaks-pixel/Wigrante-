@@ -20,7 +20,7 @@
 <div class="s on" id="s1">
   <div class="top"><img src="https://i.postimg.cc/y6j4d51f/file-000000007ed4821186d3eaed590fa14c.png" class="logo"><h1 class="title">WIGRANTE</h1></div>
   <div class="bottom">
-    <button class="wish-btn" onclick="navigator.vibrate&&navigator.vibrate(50);go(2)">MAKE A WISH</button>
+    <button class="wish-btn" onclick="navigator.vibrate&&navigator.vibrate(50);openComposer()">MAKE A WISH</button>
     <div onclick="go(10)" style="color:#0000a0;font-size:.85rem;font-weight:600;letter-spacing:.5px;cursor:pointer;text-decoration:underline">ALREADY HAVE AN ACCOUNT? LOG IN</div>
     <div style="position:fixed;left:0;right:0;bottom:0;z-index:50;text-align:center;padding:6px 0;background:#fff;border-top:2px solid #0000a0"><a href="https://truelaunch.app/apps/wigrante" target="_blank"><img src="https://truelaunch.app/api/badges/wigrante.svg" alt="WIGRANTE on TrueLaunch" height="22" /></a><a href="https://truelaunch.app/apps/wigrante" target="_blank" style="display:block;color:#0000a0;font-size:.8rem;font-weight:700;text-decoration:underline">Featured on TrueLaunch</a></div>
     <div id="dbg" style="font-size:.7rem;color:#888;text-align:center;padding:0 10px"></div>
@@ -81,7 +81,7 @@ If you help me get there, you will have changed my whole life.</div>
 <div class="s" id="s5"><div class="frame">
   <div class="av"><div class="ring"><img id="h-pic" decoding="async" style="display:none;"></div><div class="edit" onclick="edit()"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></div></div>
   <div id="h-name"></div>
-  <div class="acts"><div class="ab" onclick="ew=0;clr();go(2)"><img src="https://i.postimg.cc/y6j4d51f/file-000000007ed4821186d3eaed590fa14c.png"></div><div class="ab" onclick="openFeed()">Scroll</div></div>
+  <div class="acts"><div class="ab" onclick="openComposer()"><img src="https://i.postimg.cc/y6j4d51f/file-000000007ed4821186d3eaed590fa14c.png"></div><div class="ab" onclick="openFeed()">Scroll</div></div>
   <div class="tabs"><div class="tab cur" onclick="tabTo(0)">WISH PROGRESS</div><div class="tab" onclick="tabTo(1)">Saved</div></div>
   <div class="tp" id="tp"><div class="pa"><div class="wl" id="wl"></div></div><div class="pa"><div class="sg" id="sg"></div></div></div>
   <div class="follow"><span>follow us on</span><a class="soc" href="https://www.tiktok.com/@wish7grante" target="_blank"><img src="https://cdn-icons-png.flaticon.com/512/3046/3046121.png"></a><a class="soc" href="https://www.instagram.com/wigrante" target="_blank"><img src="https://cdn-icons-png.flaticon.com/512/2111/2111463.png"></a></div>
@@ -125,6 +125,22 @@ If you help me get there, you will have changed my whole life.</div>
 <div class="s" id="s12" style="min-height:100vh;min-height:100dvh;flex-direction:column;justify-content:center;align-items:center;padding:20px"><div style="border:2px solid #0000a0;width:100%;max-width:380px;padding:25px 30px 35px;display:flex;flex-direction:column;align-items:center;text-align:center;border-radius:12px;background:#fff"><span class="back" style="align-self:flex-start" onclick="go(6)">←</span><div style="font-size:1.1rem;font-weight:700;color:#0000a0;text-transform:uppercase;line-height:1.4;margin:20px 0 30px">LOCK THIS WISH FOR <span class="ptxt">0.40$</span></div><div style="font-size:.85rem;color:#333;line-height:1.5;margin:-14px 0 26px">Why pay? A lock reserves this wish for you, so nobody else can grant it. You can chat with the wisher as long as you like. Your first 3 locks are free. After that, each lock costs <span class="ptxt">0.40$</span>, paid once per wish.</div><button id="pay-btn" class="btn" style="margin-top:0;font-size:2rem;padding:12px 50px" onclick="payLock()"><span class="ptxt">0.40$</span></button><div onclick="recoverPay(1)" style="font-size:.8rem;font-weight:600;color:#0000a0;text-decoration:underline;cursor:pointer;margin-top:22px">Already paid? Tap here</div><div style="font-size:.7rem;color:#555;margin-top:14px">Charged as KES <span id="pk">260</span> through Paystack</div></div></div>
 <div class="mo" id="gb"><div class="mbx"><p style="text-align:center">Would you like to edit your granter account?</p><div class="mbs"><button onclick="gbYes()">Yes</button><button onclick="gbNo()" style="background:#b00020;color:#fff;border-color:#b00020">No</button></div></div></div>
 <div class="s" id="s13"><div style="position:relative;width:100%;max-width:560px;text-align:center;color:#0000a0;font-size:1.6rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;margin:6px 0 24px"><span class="back" style="position:absolute;left:0;top:0" onclick="leaveNotifs()">←</span>Notifications</div><div id="nt-grid"></div></div>
+<div class="s" id="s14"><div class="cp">
+<div class="cp-top"><span class="back" onclick="cpBack()">&larr;</span><span class="cp-hint">NEW WISH</span><span id="cp-rec" hidden></span></div>
+<div class="cp-stage" id="cp-stage">
+<video id="cp-cam" autoplay playsinline muted></video>
+<div id="cp-review" hidden><div id="cp-media" onclick="cpCycle()"></div></div>
+<div id="cp-text" hidden><textarea id="cp-words" placeholder="What do you really want?" oninput="cpRender()"></textarea></div>
+<div id="cp-ttl" hidden><span id="cp-ttl-t"></span></div>
+</div>
+<div class="cp-looks" id="cp-looks"></div>
+<div class="cp-modes"><b data-m="photo" class="on" onclick="cpMode('photo')">Photo</b><b data-m="video" onclick="cpMode('video')">Video</b><b data-m="text" onclick="cpMode('text')">Write</b></div>
+<div class="cp-bar" id="cp-bar"><label class="cp-gal">Upload<input type="file" id="cp-file" accept="image/*,video/*" multiple></label><button class="cp-shot" id="cp-shot" onclick="cpShot()" aria-label="Snap"></button><button class="cp-done" id="cp-done" onclick="cpDone()" hidden>Done</button></div>
+<div class="cp-after" id="cp-after" hidden>
+<input id="cp-title" maxlength="40" placeholder="Name your wish (title)" oninput="cpRender()">
+<textarea id="cp-caption" maxlength="300" placeholder="Add a caption (optional)"></textarea>
+<div class="cp-row"><button onclick="cpRetake()">Retake</button><button class="cp-post" id="cp-post" onclick="cpPost()">Post</button></div>
+</div></div></div>
 <!-- POSITION OVERLAY -->
 <div id="pos-overlay" onclick="this.classList.remove('sh')">
   <div class="pos-box">
