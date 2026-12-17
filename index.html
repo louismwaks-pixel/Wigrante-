@@ -142,6 +142,26 @@ If you help me get there, you will have changed my whole life.</div>
 <textarea id="cp-caption" maxlength="300" placeholder="Type your wish."></textarea>
 <div class="cp-row"><button onclick="cpRetake()">Retake</button><button class="cp-post" id="cp-post" onclick="cpPost()">Post</button></div>
 </div></div></div>
+<div class="s" id="s15"><div class="mk">
+<h2 class="mk-logo" onclick="adminTap()">WIGRANTE</h2>
+<input id="mk-q" class="mk-q" placeholder="Search what you want ..." oninput="renderMarket()">
+<div class="mk-head">CHOOSE WHAT YOU WANT BELOW</div>
+<div class="mk-see" onclick="seeScroll()">SEE WHAT PEOPLE WANT</div>
+<div id="mk-grid"></div>
+<div class="mk-note">New ideas arrive every day.</div>
+</div></div>
+<div class="mo" id="idea-sheet" onclick="if(event.target===this)closeSheet()"><div class="mbx" style="text-align:left"><b id="is-title" style="color:#0000a0;font-size:1rem"></b><p id="is-body" style="font-size:.85rem;margin:8px 0;color:#333;font-weight:400"></p><div class="mbs" style="flex-wrap:wrap;gap:8px"><button onclick="marketPost()">Post</button><button onclick="marketEdit()">Edit</button><button onclick="marketOwn()">Post your own</button><button onclick="closeSheet()">Go back</button></div></div></div>
+<div class="s" id="s16"><div class="card" style="position:relative;border:2px solid #0000a0;width:100%;max-width:380px;padding:30px 25px;display:flex;flex-direction:column;border-radius:12px;background:#fff;margin:auto">
+<div class="top-bar"><span class="back" onclick="go(15)">&larr;</span><h2 style="flex:1;text-align:center;color:#0000a0;font-size:1rem;text-transform:uppercase;padding-right:25px">Add an idea</h2></div>
+<div class="form-group"><label>CATEGORY</label><input id="ad-cat" type="text" placeholder="Fashion"></div>
+<div class="form-group"><label>TITLE</label><input id="ad-title" type="text"></div>
+<div class="form-group"><label>WORDS</label><textarea id="ad-body" rows="3" style="flex:1;border:1.5px solid #333;border-radius:6px;padding:6px;font:inherit"></textarea></div>
+<div class="form-group"><label>LOOK</label><select id="ad-look"></select></div>
+<div class="form-group"><label>PICS / VIDEO</label><input id="ad-files" type="file" accept="image/*,video/*" multiple></div>
+<div class="form-group"><label>PASSWORD</label><input id="ad-pw" type="password"></div>
+<button class="btn-submit" onclick="adminSubmit()">UPLOAD IDEA</button>
+<div id="ad-status" style="margin-top:12px;font-size:.8rem;color:#0000a0;text-align:center"></div>
+</div></div>
 <!-- POSITION OVERLAY -->
 <div id="pos-overlay" onclick="this.classList.remove('sh')">
   <div class="pos-box">
@@ -217,7 +237,7 @@ If you help me get there, you will have changed my whole life.</div>
 
 <script>
 (function(){var u=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js','https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js','https://cdnjs.cloudflare.com/ajax/libs/supabase-js/2.45.4/umd/supabase.min.js'],i=0;
-function app(){var s=document.createElement('script');s.src='app.js';s.onload=function(){var t=document.createElement('script');t.src='app-chat.js';t.onload=function(){var u=document.createElement('script');u.src='app-post.js';document.body.appendChild(u)};document.body.appendChild(t)};document.body.appendChild(s)}
+function app(){var s=document.createElement('script');s.src='app.js';s.onload=function(){var t=document.createElement('script');t.src='app-chat.js';t.onload=function(){var u=document.createElement('script');u.src='app-post.js';u.onload=function(){var v=document.createElement('script');v.src='app-market.js';document.body.appendChild(v)};document.body.appendChild(u)};document.body.appendChild(t)};document.body.appendChild(s)}
 function next(){if(window.supabase)return app();if(i>=u.length){alert('Could not load Wigrante. Please check your internet connection and refresh the page.');return}var s=document.createElement('script');s.src=u[i++];s.onload=function(){window.supabase?app():next()};s.onerror=next;document.head.appendChild(s)}
 next()})();
 </script>
