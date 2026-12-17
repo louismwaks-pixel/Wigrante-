@@ -622,3 +622,7 @@ html,body,#s6,#fd{overscroll-behavior-y:contain}
 
 /* old wish-text and title screens are retired: never shown */
 #s2,#s3{display:none!important}
+
+/* the market fills the whole screen, so taps anywhere on it count */
+#s15{min-height:100vh;min-height:100dvh}
+.mk{min-height:100vh;min-height:100dvh}
