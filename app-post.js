@@ -94,11 +94,10 @@ function openComposerEdit(w){ew=w.id;const media=w.files||[];CP={items:[],mode:m
 function vstyle(w){[...B.children].forEach(s=>{let m=s.firstChild;if(!m)return;if(w.look&&w.look!=='normal')m.classList.add('lk-'+w.look);if(w.tpos){s.insertAdjacentHTML('beforeend','<div class="ttl-ov" style="left:'+w.tpos.x+'%;top:'+w.tpos.y+'%">'+esc(w.title||'')+'</div>')}else if(w.title){s.insertAdjacentHTML('beforeend','<div class="ttl-band">'+esc(w.title)+'</div>')}})}
 function titlePos(){const el=$('cp-ttl'),r=$('cp-stage').getBoundingClientRect();return {x:+((el.getBoundingClientRect().left-r.left)/r.width*100).toFixed(1),y:+((el.getBoundingClientRect().top-r.top)/r.height*100).toFixed(1)}}
 function cpPost(){const text=CP.mode==='text';const title=$('cp-title').value.trim();if(!title)return toast('Give your wish a title first.');let body,files=[];if(text){body=$('cp-words').value.trim();if(!body)return toast('Write what you want first.');if(!CP.look)return toast('Pick a look for your words.')}else{if(!CP.items.length)return toast('Snap or upload something first.');body=$('cp-caption').value.trim();files=CP.items.map(i=>i.keep?{url:i.url,type:i.type}:i.blob)}
- pw={title,text:body,files,look:text?CP.look:(CP.look||'normal'),tpos:titlePos()};
+ pw={title,text:body,files,look:text?CP.look:(CP.look||'normal'),tpos:titlePos(),idea:CP.idea||null};
  if(acc&&!acc.guest)fin();else go(4)}
 $('cp-ttl').addEventListener('pointerdown',e=>{CP.drag=true;$('cp-ttl').setPointerCapture(e.pointerId)});
 $('cp-ttl').addEventListener('pointermove',e=>{if(!CP.drag)return;const st=$('cp-stage').getBoundingClientRect(),el=$('cp-ttl');const x=Math.max(0,Math.min(st.width-el.offsetWidth,e.clientX-st.left-el.offsetWidth/2)),y=Math.max(0,Math.min(st.height-el.offsetHeight,e.clientY-st.top-el.offsetHeight/2));el.style.left=x+'px';el.style.top=y+'px'});
 $('cp-ttl').addEventListener('pointerup',()=>{CP.drag=null});
 $('cp-ttl').addEventListener('pointercancel',()=>{CP.drag=null});
 function eye(id,b){let i=$(id);i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'SHOW':'HIDE'}
-boot();
