@@ -165,7 +165,7 @@ If you help me get there, you will have changed my whole life.</div>
 <div class="form-group"><label>TITLE</label><input id="ad-title" type="text"></div>
 <div class="form-group"><label>WORDS</label><textarea id="ad-body" rows="3" style="flex:1;border:1.5px solid #333;border-radius:6px;padding:6px;font:inherit"></textarea></div>
 <div class="form-group"><label>LOOK</label><select id="ad-look"></select></div>
-<div class="form-group"><label>PICS / VIDEO</label><input id="ad-files" type="file" accept="image/*,video/*" multiple><small>Upload up to 2 photos or 1 video per idea.</small></div>
+<div class="form-group"><label>PICS / VIDEO</label><div style="flex:1;min-width:0"><button type="button" class="btn-submit" onclick="$('ad-files').click()">CHOOSE PHOTOS OR VIDEO</button><input id="ad-files" type="file" accept="image/*,video/*" multiple><small id="ad-files-label">No files selected. Up to 2 photos or 1 video per idea.</small></div></div>
 <button class="btn-submit" onclick="adminSubmit()">UPLOAD IDEA</button>
 <div id="ad-status" style="margin-top:12px;font-size:.8rem;color:#0000a0;text-align:center"></div>
 </div>
