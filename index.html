@@ -154,14 +154,21 @@ If you help me get there, you will have changed my whole life.</div>
 <div class="s" id="s16"><div class="card" style="position:relative;border:2px solid #0000a0;width:100%;max-width:380px;padding:30px 25px;display:flex;flex-direction:column;border-radius:12px;background:#fff;margin:auto">
 <div class="top-bar"><span class="back" onclick="go(15)">&larr;</span><h2 style="flex:1;text-align:center;color:#0000a0;font-size:1rem;text-transform:uppercase;padding-right:25px">Add an idea</h2></div>
 <button id="ad-login" class="btn-submit" style="display:none;margin-bottom:16px" onclick="adminLogin()">LOG IN TO UPLOAD</button>
+<div id="ad-password-step">
+<div class="form-group"><label>PASSWORD</label><input id="ad-pw" type="password" autocomplete="current-password"></div>
+<button class="btn-submit" onclick="adminContinue()">CONTINUE</button>
+<div id="ad-password-status" style="margin-top:12px;font-size:.8rem;color:#0000a0;text-align:center"></div>
+</div>
+<div id="ad-details" hidden>
+<button class="btn-submit" style="margin-bottom:16px" onclick="adminChangePassword()">CHANGE PASSWORD</button>
 <div class="form-group"><label>CATEGORY</label><input id="ad-cat" type="text" placeholder="Fashion"></div>
 <div class="form-group"><label>TITLE</label><input id="ad-title" type="text"></div>
 <div class="form-group"><label>WORDS</label><textarea id="ad-body" rows="3" style="flex:1;border:1.5px solid #333;border-radius:6px;padding:6px;font:inherit"></textarea></div>
 <div class="form-group"><label>LOOK</label><select id="ad-look"></select></div>
-<div class="form-group"><label>PICS / VIDEO</label><input id="ad-files" type="file" accept="image/*,video/*" multiple></div>
-<div class="form-group"><label>PASSWORD</label><input id="ad-pw" type="password"></div>
+<div class="form-group"><label>PICS / VIDEO</label><input id="ad-files" type="file" accept="image/*,video/*" multiple><small>Upload up to 2 photos or 1 video per idea.</small></div>
 <button class="btn-submit" onclick="adminSubmit()">UPLOAD IDEA</button>
 <div id="ad-status" style="margin-top:12px;font-size:.8rem;color:#0000a0;text-align:center"></div>
+</div>
 </div></div>
 <!-- POSITION OVERLAY -->
 <div id="pos-overlay" onclick="this.classList.remove('sh')">
