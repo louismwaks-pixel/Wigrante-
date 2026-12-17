@@ -626,3 +626,7 @@ html,body,#s6,#fd{overscroll-behavior-y:contain}
 /* the market fills the whole screen, so taps anywhere on it count */
 #s15{min-height:100vh;min-height:100dvh}
 .mk{min-height:100vh;min-height:100dvh}
+
+/* the old wish market is removed */
+#s15,#s16,#idea-sheet{display:none!important}
+.own-btn{margin-top:8px;background:#0000a0;color:#fff;border:none;border-radius:999px;padding:8px 14px;font-weight:800;font-size:.72rem;cursor:pointer;pointer-events:auto}
