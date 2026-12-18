@@ -630,3 +630,14 @@ html,body,#s6,#fd{overscroll-behavior-y:contain}
 /* the old wish market is removed */
 #s15,#s16,#idea-sheet{display:none!important}
 .own-btn{margin-top:8px;background:#0000a0;color:#fff;border:none;border-radius:999px;padding:8px 14px;font-weight:800;font-size:.72rem;cursor:pointer;pointer-events:auto}
+
+/* category pick */
+.catgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.catgrid button{border:1.5px solid #0000a0;background:#fff;color:#0000a0;border-radius:8px;padding:10px;font-weight:700;font-size:.78rem}
+.cat-top{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:12;background:#fff;color:#0000a0;font-weight:700;font-size:.75rem;padding:7px 12px;border-radius:999px;border:1.5px solid #0000a0;white-space:nowrap}
+.cat-top b{text-decoration:underline;cursor:pointer;margin-left:6px}
+.cat-empty{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;color:#0000a0;font-weight:700;z-index:12;background:#fff;padding:20px;border-radius:12px;border:1.5px solid #0000a0}
+.cat-empty button{margin-top:12px;background:#0000a0;color:#fff;border:none;border-radius:8px;padding:10px 16px;font-weight:700}
+.cat-more{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:12}
+.cat-more button{background:#0000a0;color:#fff;border:none;border-radius:999px;padding:10px 18px;font-weight:800}
+.fade-out{opacity:0;transition:opacity .9s ease}
