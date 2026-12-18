@@ -655,3 +655,8 @@ html,body,#s6,#fd{overscroll-behavior-y:contain}
 .cpp-mid p{margin:4px 0 0;font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cpp-row button{background:#0000a0;color:#fff;border:none;border-radius:999px;padding:9px 16px;font-weight:800;font-size:.8rem;flex-shrink:0}
 .cpp-empty{text-align:center;color:#0000a0;font-weight:700;padding:40px 10px}
+
+/* guidance tip */
+#tipbox{position:fixed;left:12px;right:12px;top:calc(64px + env(safe-area-inset-top));z-index:16;display:none;background:#fff;color:#0000a0;border:2px solid #0000a0;border-radius:12px;padding:10px 14px;font-size:.8rem;font-weight:600;line-height:1.4;box-shadow:0 4px 16px rgba(0,0,80,.2);align-items:center;justify-content:space-between;gap:10px}
+#tipbox.sh{display:flex;animation:tipin .3s ease-out}
+#tipbox b{text-decoration:underline;cursor:pointer;white-space:nowrap;font-size:.75rem}
